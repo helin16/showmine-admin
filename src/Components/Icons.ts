@@ -70,11 +70,13 @@ import {
   DollarOutlined,
   EnvironmentOutlined,
   ColumnWidthOutlined,
+  ColumnHeightOutlined,
   IdcardOutlined,
 } from '@ant-design/icons'
 
 const Icons = {
   ColumnWidthOutlined,
+  ColumnHeightOutlined,
   IdcardOutlined,
   UserOutlined,
   LockOutlined,

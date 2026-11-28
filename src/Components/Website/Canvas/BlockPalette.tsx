@@ -58,6 +58,7 @@ const ICONS: { [type: string]: React.ComponentType } = {
   row: Icons.ColumnWidthOutlined,
   buttons: Icons.LinkOutlined,
   tile: Icons.IdcardOutlined,
+  space: Icons.ColumnHeightOutlined,
 }
 
 // `types`: the blocks offered; a row inside a row leaves Row out (rows go two deep at most).

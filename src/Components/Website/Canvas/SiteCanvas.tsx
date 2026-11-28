@@ -8,7 +8,7 @@ import ICompany from '../../../Types/Company/ICompany'
 import IWebsite, { IWebsiteSection } from '../../../Types/Website/IWebsite'
 import WebsiteService from '../../../Services/WebsiteService'
 import translate from '../../../i18n/translate'
-import { BLOCKS, Footer, getThemeStyle, iImages } from './canvasBlocks'
+import { BLOCKS, Footer, getBlockStyle, getThemeStyle, iImages } from './canvasBlocks'
 import getRows from './getRows'
 
 // The page as the website shows it (specs/004-website-visual-editor, US2): the Reader's /website.css, the theme, the
@@ -141,6 +141,25 @@ const Canvas = styled.div`
     &.has-problem {
       outline: 2px solid #ff4d4f;
     }
+  }
+  /* A Space block (SMN-98): the Reader's empty div, drawn here with a dashed outline and its height. */
+  .canvas-space {
+    position: relative;
+    outline: 1px dashed #adb5bd;
+    outline-offset: -1px;
+    background: rgba(173, 181, 189, 0.12);
+  }
+  .canvas-space-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+    font:
+      12px/1 system-ui,
+      sans-serif;
+    pointer-events: none;
   }
   /* A shared block hidden on the page drawn (the Layout page keeps it to edit, faded). */
   .canvas-hidden-here {
@@ -422,6 +441,15 @@ const SiteCanvas = ({
                       {index === row[1] ? null : getFixed(index)}
                       <div
                         data-testid={`canvas-item-${section.id}`}
+                        // The block's own margin (spaceAbove, spaceBelow) replaces the frame's 24px, as in the Reader.
+                        style={(() => {
+                          const { style } = getBlockStyle(section)
+                          const margins = {
+                            ...(style.marginTop ? { marginTop: 0 } : {}),
+                            ...(style.marginBottom ? { marginBottom: 0 } : {}),
+                          }
+                          return Object.keys(margins).length ? margins : undefined
+                        })()}
                         className={`canvas-item${isSelected ? ' is-selected' : ''}${hasProblem ? ' has-problem' : ''}${isHiddenHere(section) ? ' canvas-hidden-here' : ''}${section.type === 'row' ? ' is-row' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation()

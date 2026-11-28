@@ -3,13 +3,14 @@ import { Checkbox, Input, InputNumber, Radio } from 'antd'
 import Button from '../Form/Button'
 import RichTextEditor from '../Form/RichTextEditor'
 import MediaPicker from './MediaPicker'
+import StyleFields from './StyleFields'
 import IAsset from '../../Types/Asset/IAsset'
 import Space from '../Form/Space'
 import PopConfirm from '../Form/Popconfirm'
 import BlockPalette from './Canvas/BlockPalette'
 import { flattenBlocks, getBlocks } from './sectionTree'
 import translate from '../../i18n/translate'
-import { BASES, IWebsiteSection, MAX_ROW_BLOCKS, ROW_OPTIONS } from '../../Types/Website/IWebsite'
+import { BASES, IWebsiteSection, MAX_ROW_BLOCKS, ROW_OPTIONS, SPACE_CUSTOM_RANGE } from '../../Types/Website/IWebsite'
 
 // One editor per section type (specs/001-website-builder, data-model "Section", US2 T035, US5 T062). Limits match the
 // API's. Images are chosen from the company's website images with the media picker.
@@ -29,6 +30,7 @@ export const ADDABLE_SECTION_TYPES = [
   'row',
   'buttons',
   'tile',
+  'space',
 ]
 export const MAX_GALLERY_IMAGES = 24
 export const MAX_CARDS = 12
@@ -93,6 +95,7 @@ export const newSection = (type: string): IWebsiteSection => {
       return { id, type, blocks: [] }
     case 'buttons':
     case 'tile':
+    case 'space':
       return { id, type }
     default:
       return { id, type: 'articles', count: 3 }
@@ -664,6 +667,46 @@ const TypeEditor = ({
           {field('link', translate('website-tile-link'), text('link', 2000))}
         </Space>
       )
+    // A blank space (SMN-98): small (absent), medium, large or a custom height.
+    case 'space': {
+      const size = ['medium', 'large', 'custom'].includes(`${section.size}`) ? `${section.size}` : 'small'
+      const [min, max] = SPACE_CUSTOM_RANGE
+      const height = typeof section.height === 'number' ? section.height : undefined
+      return (
+        <Space orientation={'vertical'} style={{ width: '100%' }}>
+          <div>
+            <div id={fieldId('size')}>{translate('website-space-size')}</div>
+            <Radio.Group
+              name={fieldId('size')}
+              aria-labelledby={fieldId('size')}
+              value={size}
+              // The default is left out, as the other blocks leave out theirs.
+              onChange={(e) => set('size', e.target.value === 'small' ? undefined : e.target.value)}
+            >
+              {['small', 'medium', 'large', 'custom'].map((value) => (
+                <Radio key={value} value={value}>
+                  {translate(`website-opt-${value}`)}
+                </Radio>
+              ))}
+            </Radio.Group>
+          </div>
+          {size === 'custom'
+            ? field(
+                'height',
+                translate('website-space-height', { min, max }),
+                <InputNumber
+                  id={fieldId('height')}
+                  min={min}
+                  max={max}
+                  precision={0}
+                  value={height}
+                  onChange={(value) => set('height', value ?? undefined)}
+                />,
+              )
+            : null}
+        </Space>
+      )
+    }
     // A row (spec 010): its options, and its blocks listed as the page lists its own.
     case 'row': {
       const blocks = getBlocks(section)
@@ -968,6 +1011,7 @@ const SectionEditor = (props: iSectionEditor) => {
   return (
     <Space orientation={'vertical'} style={{ width: '100%' }}>
       <TypeEditor {...props} onChange={onChange} />
+      <StyleFields section={section} onChange={onChange} />
       {parents === 0 && section.type !== 'row' ? (
         <Checkbox
           checked={section.sideBySide === true}
@@ -1050,6 +1094,9 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
     if (hasText !== (typeof section.button2Url === 'string')) {
       errors[hasText ? 'button2Url' : 'button2Text'] = translate('website-section-button2-both')
     }
+  }
+  if (section.type === 'space' && section.size === 'custom' && typeof section.height !== 'number') {
+    errors.height = translate('website-space-height-required')
   }
   if (section.type === 'tile' && typeof section.link === 'string' && !isLink(section.link)) {
     errors.link = translate('website-section-bad-link')

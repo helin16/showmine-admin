@@ -61,6 +61,48 @@ export const cleanHtml = (html: string) =>
 const urlOf = (images: iImages, assetId: unknown) =>
   typeof assetId === 'string' ? images[assetId]?.url || undefined : undefined
 
+// The style every block may carry (SMN-97; reader sections/index.tsx getBlockStyle): each value is checked again and a bad
+// one is left out. A text colour is a class plus a variable; the rest is inline. A row keeps its own background.
+const intIn = (value: unknown, min: number, max: number) =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : undefined
+export const getBlockStyle = (section: IWebsiteSection) => {
+  const given = section.style
+  const style: { [name: string]: string } = {}
+  let className = ''
+  if (!given || typeof given !== 'object' || Array.isArray(given)) return { className, style }
+  const s = given as { [key: string]: unknown }
+  if (section.type !== 'row' && /^#[0-9a-fA-F]{6}$/.test(`${s.background}`)) style.background = `${s.background}`
+  if (/^#[0-9a-fA-F]{6}$/.test(`${s.textColor}`)) {
+    className = 'site-has-color'
+    style['--block-text'] = `${s.textColor}`
+  }
+  if (['left', 'center', 'right'].includes(`${s.align}`)) style.textAlign = `${s.align}`
+  const px: [string, number | undefined][] = [
+    ['padding', intIn(s.padding, 0, 64)],
+    ['borderRadius', intIn(s.cornerRadius, 0, 24)],
+    ['marginTop', intIn(s.spaceAbove, 0, 96)],
+    ['marginBottom', intIn(s.spaceBelow, 0, 96)],
+  ]
+  px.forEach(([name, value]) => {
+    if (value !== undefined) style[name] = `${value}px`
+  })
+  const maxWidth = intIn(s.maxWidth, 320, 1200)
+  if (maxWidth !== undefined) {
+    style.maxWidth = `${maxWidth}px`
+    style.marginInline = 'auto'
+  }
+  return { className, style }
+}
+// The outermost element's class and style: the block's own, then its style's (which may replace a margin).
+const bp = (section: IWebsiteSection, base: string, own?: React.CSSProperties) => {
+  const { className, style } = getBlockStyle(section)
+  const merged = { ...own, ...style } as React.CSSProperties
+  return {
+    className: className ? `${base} ${className}` : base,
+    style: Object.keys(merged).length ? merged : undefined,
+  }
+}
+
 // A band's buttons (reader sections/index.tsx Buttons, spec 005): a button shows with both its text and link.
 const Buttons = ({ section }: iBlock) => {
   const hasFirst = !!(section.buttonUrl && section.buttonText)
@@ -88,8 +130,11 @@ const Hero = ({ section, images }: iBlock) => {
   const imageUrl = urlOf(images, section.imageAssetId)
   return (
     <section
-      className={`site-hero${imageUrl ? ' with-image' : ''}${section.fullWidth === true ? ' site-full' : ''}${section.darkText === true ? ' dark-text' : ''}`}
-      style={imageUrl ? { backgroundImage: `url("${encodeURI(imageUrl)}")` } : undefined}
+      {...bp(
+        section,
+        `site-hero${imageUrl ? ' with-image' : ''}${section.fullWidth === true ? ' site-full' : ''}${section.darkText === true ? ' dark-text' : ''}`,
+        imageUrl ? { backgroundImage: `url("${encodeURI(imageUrl)}")` } : undefined,
+      )}
     >
       {section.heading ? <h1>{`${section.heading}`}</h1> : null}
       {section.subheading ? <p>{`${section.subheading}`}</p> : null}
@@ -102,7 +147,7 @@ const Hero = ({ section, images }: iBlock) => {
 const Split = ({ section, images }: iBlock) => {
   const imageUrl = urlOf(images, section.imageAssetId)
   return (
-    <section className={`site-split image-${section.imageSide === 'right' ? 'right' : 'left'}`}>
+    <section {...bp(section, `site-split image-${section.imageSide === 'right' ? 'right' : 'left'}`)}>
       {imageUrl ? <img src={imageUrl} alt={`${section.imageAlt || ''}`} /> : null}
       <div className={'site-split-text'}>
         {section.heading ? <h2>{`${section.heading}`}</h2> : null}
@@ -123,7 +168,7 @@ const Cards = ({ section, images }: iBlock) => {
     link?: string
   }[]
   return (
-    <section className={`site-cards columns-${columns}${section.boxed === true ? ' boxed' : ''}`}>
+    <section {...bp(section, `site-cards columns-${columns}${section.boxed === true ? ' boxed' : ''}`)}>
       {section.heading ? <h2>{`${section.heading}`}</h2> : null}
       {section.intro ? <p className={'site-cards-intro'}>{`${section.intro}`}</p> : null}
       <ul>
@@ -168,7 +213,7 @@ const Pricing = ({ section }: iBlock) => {
     highlight?: boolean
   }[]
   return (
-    <section className={'site-pricing'}>
+    <section {...bp(section, 'site-pricing')}>
       {section.heading ? <h2>{`${section.heading}`}</h2> : null}
       {section.intro ? <p className={'site-cards-intro'}>{`${section.intro}`}</p> : null}
       <ul>
@@ -209,7 +254,10 @@ const Pricing = ({ section }: iBlock) => {
 const MapBlock = ({ section }: iBlock) =>
   /^https:\/\//.test(`${section.mapUrl || ''}`) ? (
     <section
-      className={`site-map-block ${['small', 'medium', 'large'].includes(`${section.height}`) ? section.height : 'medium'}${section.fullWidth === true ? ' site-full' : ''}`}
+      {...bp(
+        section,
+        `site-map-block ${['small', 'medium', 'large'].includes(`${section.height}`) ? section.height : 'medium'}${section.fullWidth === true ? ' site-full' : ''}`,
+      )}
     >
       <iframe
         className={'site-map'}
@@ -230,7 +278,7 @@ const FORM_FIELDS = [
   ['message', 'Message 留言'],
 ] as const
 const MessageForm = ({ section }: iBlock) => (
-  <section className={'site-form'}>
+  <section {...bp(section, 'site-form')}>
     {section.heading ? <h2>{`${section.heading}`}</h2> : null}
     {section.intro ? <p className={'site-cards-intro'}>{`${section.intro}`}</p> : null}
     <form onSubmit={(e) => e.preventDefault()}>
@@ -251,14 +299,14 @@ const MessageForm = ({ section }: iBlock) => (
 const Text = ({ section }: iBlock) => {
   const html = `${section.html || ''}`
   const clean = useMemo(() => cleanHtml(html), [html])
-  return <section className={'site-text'} dangerouslySetInnerHTML={{ __html: clean }} />
+  return <section {...bp(section, 'site-text')} dangerouslySetInnerHTML={{ __html: clean }} />
 }
 
 const Image = ({ section, images }: iBlock) => {
   const url = urlOf(images, section.assetId)
   return url ? (
     // The Reader sets its margin as a child of .site-page; here the block's frame has it.
-    <figure className={'site-image'} style={{ margin: 0 }}>
+    <figure {...bp(section, 'site-image', { margin: 0 })}>
       <img src={url} alt={`${section.alt || ''}`} />
       {section.caption ? <figcaption>{`${section.caption}`}</figcaption> : null}
     </figure>
@@ -266,7 +314,7 @@ const Image = ({ section, images }: iBlock) => {
 }
 
 const Gallery = ({ section, images }: iBlock) => (
-  <section className={'site-gallery'}>
+  <section {...bp(section, 'site-gallery')}>
     {((section.images as { assetId: string; alt?: string }[]) || [])
       .map((image) => ({ ...image, url: urlOf(images, image.assetId) }))
       .filter((image) => image.url)
@@ -281,7 +329,7 @@ const Contact = ({ section, company }: iBlock) => {
   const email = company?.email
   const address = company?.address
   return (
-    <section className={'site-contact'}>
+    <section {...bp(section, 'site-contact')}>
       <h2>Contact 联系我们</h2>
       <ul>
         {section.showPhone && phone ? (
@@ -312,7 +360,7 @@ const Contact = ({ section, company }: iBlock) => {
 
 // Buttons on their own (reader sections/index.tsx ButtonsBlock, SMN-96).
 const ButtonsBlock = (props: iBlock) => (
-  <section className={'site-buttons-block'}>
+  <section {...bp(props.section, 'site-buttons-block')}>
     <Buttons {...props} />
   </section>
 )
@@ -330,11 +378,30 @@ const Tile = ({ section, images }: iBlock) => {
     </>
   )
   return typeof section.link === 'string' && isLink(section.link) ? (
-    <a className={'site-tile'} href={'#'}>
+    <a {...bp(section, 'site-tile')} href={'#'}>
       {body}
     </a>
   ) : (
-    <section className={'site-tile'}>{body}</section>
+    <section {...bp(section, 'site-tile')}>{body}</section>
+  )
+}
+
+// An empty block of a set height (reader sections/index.tsx Space, SMN-98). The canvas adds a dashed outline and the
+// height, so it can be seen and clicked; the published site shows only the space.
+export const SPACE_HEIGHTS: { [size: string]: number } = { small: 24, medium: 48, large: 96 }
+export const getSpaceHeight = (section: IWebsiteSection) =>
+  section.size === 'custom'
+    ? (intIn(section.height, 1, 400) ?? 24)
+    : Object.keys(SPACE_HEIGHTS).includes(`${section.size}`)
+      ? SPACE_HEIGHTS[`${section.size}`]
+      : 24
+const SpaceBlock = ({ section }: iBlock) => {
+  const height = getSpaceHeight(section)
+  const { className, style } = bp(section, 'site-space', { height: `${height}px` })
+  return (
+    <div className={`${className} canvas-space`} style={style} aria-hidden={'true'}>
+      <span className={'canvas-space-label'}>{`${height} px`}</span>
+    </div>
   )
 }
 
@@ -349,8 +416,11 @@ const Row = (props: iBlock) => {
   const hasBackground = /^#[0-9a-fA-F]{6}$/.test(`${section.background}`)
   return (
     <section
-      className={`site-flex site-flex-${pick(section.width, width.values, width.fallback)} site-pad-${pick(section.padding, padding.values, padding.fallback)}`}
-      style={hasBackground ? ({ '--flex-bg': `${section.background}` } as React.CSSProperties) : undefined}
+      {...bp(
+        section,
+        `site-flex site-flex-${pick(section.width, width.values, width.fallback)} site-pad-${pick(section.padding, padding.values, padding.fallback)}`,
+        hasBackground ? ({ '--flex-bg': `${section.background}` } as React.CSSProperties) : undefined,
+      )}
     >
       <div
         className={`site-flex-inner site-dir-${pick(section.direction, direction.values, direction.fallback)} site-justify-${pick(section.justify, justify.values, justify.fallback)} site-align-${pick(section.align, align.values, align.fallback)} site-gap-${pick(section.gap, gap.values, gap.fallback)}${section.wrap === false ? ' site-nowrap' : ''}`}
@@ -391,7 +461,7 @@ const Row = (props: iBlock) => {
 
 // The Reader lists the latest articles when the page is shown; the canvas says where they go.
 const Articles = ({ section }: iBlock) => (
-  <section className={`site-articles${section.layout === 'featured' ? ' featured' : ''}`}>
+  <section {...bp(section, `site-articles${section.layout === 'featured' ? ' featured' : ''}`)}>
     <p>{translate('website-canvas-articles', { count: Number(section.count) || 3 })}</p>
   </section>
 )
@@ -509,4 +579,5 @@ export const BLOCKS: { [type: string]: (props: iBlock) => React.ReactElement | n
   row: Row,
   buttons: ButtonsBlock,
   tile: Tile,
+  space: SpaceBlock,
 }

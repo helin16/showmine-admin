@@ -1013,3 +1013,107 @@ describe('SiteCanvas rows (spec 010)', () => {
     expect(item('r').firstElementChild?.nextElementSibling).toHaveClass('site-flex')
   })
 })
+
+// specs/011-website-block-style (SMN-97, SMN-98): the Reader's class and inline style on each block's outer element.
+describe('block style and Space (spec 011)', () => {
+  const draw = (list: IWebsiteSection[]) => render(<SiteCanvas {...(props({ sections: list }) as never)} />)
+  const item = (id: string) => screen.getByTestId(`canvas-item-${id}`)
+  const full = {
+    background: '#112233',
+    textColor: '#445566',
+    align: 'center',
+    padding: 10,
+    cornerRadius: 4,
+    spaceAbove: 0,
+    spaceBelow: 30,
+    maxWidth: 600,
+  }
+
+  test('a top-level block gets the class and inline style on its own element', () => {
+    draw([{ id: 'x', type: 'text', html: '<p>hi</p>', style: full }])
+    const block = item('x').querySelector('section.site-text') as HTMLElement
+    expect(block).toHaveClass('site-has-color')
+    expect(block.style.getPropertyValue('--block-text')).toBe('#445566')
+    expect(block.style.background).toBe('rgb(17, 34, 51)')
+    expect(block.style.textAlign).toBe('center')
+    expect(block.style.padding).toBe('10px')
+    expect(block.style.borderRadius).toBe('4px')
+    expect(block.style.marginTop).toBe('0px')
+    expect(block.style.marginBottom).toBe('30px')
+    expect(block.style.maxWidth).toBe('600px')
+    expect(block.style.marginInline).toBe('auto')
+    // The frame's own margins give way to the block's.
+    expect(item('x').style.marginTop).toBe('0px')
+    expect(item('x').style.marginBottom).toBe('0px')
+  })
+
+  test('bad or absent values are left out; no style adds nothing', () => {
+    draw([
+      { id: 'a', type: 'text', html: '', style: { background: 'red', padding: 99, align: 'top', maxWidth: 'x' } },
+      { id: 'b', type: 'text', html: '' },
+      { id: 'c', type: 'text', html: '', style: [1] },
+    ])
+    ;['a', 'b', 'c'].forEach((id) => {
+      const block = item(id).querySelector('section.site-text') as HTMLElement
+      expect(block.getAttribute('style')).toBeNull()
+      expect(block.className).toBe('site-text')
+    })
+  })
+
+  test('a row keeps its own background variable and ignores a style background; blocks inside get style', () => {
+    draw([
+      {
+        id: 'r',
+        type: 'row',
+        background: '#abcdef',
+        style: { background: '#000000', textColor: '#111111', padding: 5 },
+        blocks: [
+          { id: 'n', type: 'tile', title: 'T', style: { background: '#222222', align: 'right' } },
+          { id: 'l', type: 'tile', title: 'L', link: '/about', style: { padding: 7 } },
+        ],
+      },
+    ])
+    const row = item('r').querySelector('section.site-flex') as HTMLElement
+    expect(row.style.getPropertyValue('--flex-bg')).toBe('#abcdef')
+    expect(row.style.background).toBe('')
+    expect(row).toHaveClass('site-has-color')
+    expect(row.style.padding).toBe('5px')
+    const tile = item('n').querySelector('.site-tile') as HTMLElement
+    expect(tile.style.background).toBe('rgb(34, 34, 34)')
+    expect(tile.style.textAlign).toBe('right')
+    expect((item('l').querySelector('a.site-tile') as HTMLElement).style.padding).toBe('7px')
+  })
+
+  test('the hero keeps its picture and takes the style', () => {
+    draw([{ id: 'h', type: 'hero', heading: 'Hi', imageAssetId: 'a1', style: { padding: 3 } }])
+    const hero = item('h').querySelector('section.site-hero') as HTMLElement
+    expect(hero.style.backgroundImage).toContain('a1.png')
+    expect(hero.style.padding).toBe('3px')
+  })
+
+  test.each([
+    [{}, 24],
+    [{ size: 'small' }, 24],
+    [{ size: 'medium' }, 48],
+    [{ size: 'large' }, 96],
+    [{ size: 'custom', height: 150 }, 150],
+    [{ size: 'custom' }, 24],
+    [{ size: 'custom', height: 500 }, 24],
+    [{ size: 'huge' }, 24],
+    [{ size: 'constructor' }, 24],
+  ])('space %j is %d px high, drawn with its label', (fields, height) => {
+    draw([{ id: 'sp', type: 'space', ...fields }])
+    const space = item('sp').querySelector('div.site-space') as HTMLElement
+    expect(space.style.height).toBe(`${height}px`)
+    expect(space).toHaveAttribute('aria-hidden', 'true')
+    expect(space).toHaveClass('canvas-space')
+    expect(space.textContent).toBe(`${height} px`)
+  })
+
+  test('a space takes style and sits in a row', () => {
+    draw([{ id: 'r', type: 'row', blocks: [{ id: 'sp', type: 'space', size: 'medium', style: { spaceAbove: 10 } }] }])
+    const space = item('sp').querySelector('div.site-space') as HTMLElement
+    expect(space.style.height).toBe('48px')
+    expect(space.style.marginTop).toBe('10px')
+  })
+})

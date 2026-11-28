@@ -126,6 +126,17 @@ export const BASES = ['auto', '1/4', '1/3', '2/5', '1/2', '3/5', '2/3', '3/4', '
 // The API's limit on the blocks of one row; the page's limit counts nested blocks too.
 export const MAX_ROW_BLOCKS = 12
 
+// The style any block may carry (spec 011, contract SMN-97): the number keys and their ranges, in px.
+export const BLOCK_STYLE_RANGES = {
+  padding: [0, 64],
+  cornerRadius: [0, 24],
+  spaceAbove: [0, 96],
+  spaceBelow: [0, 96],
+  maxWidth: [320, 1200],
+} as const
+// The Space block's height in px for a custom size (SMN-98).
+export const SPACE_CUSTOM_RANGE = [1, 400] as const
+
 // A page of the draft, as GET /website/pages and POST /website/initialise give it.
 export type IWebsitePage = IBaseModel & {
   slug: string
