@@ -7,4 +7,4 @@
 - [x] T003 `StyleFields.tsx` and its use in every block editor (not Background on a row); en/cn strings; tests
 - [x] T004 Space block: palette entry, editor (size radios, custom height), check; tests
 - [x] T005 Canvas: `getBlockStyle` on every block's outer element (top level and inside rows), Space drawing; tests
-- [ ] T006 Mutation checks, one independent review, browser check with the Reader build (by the caller)
+- [x] T006 Mutation checks (API 11/11, Reader 15/15, admin 21/21 killed), one independent review (5 should-fix, all fixed), browser check at 390 and 1440 px, plain and airy (fixed: max width includes padding, tile alignment, links take the text colour)
