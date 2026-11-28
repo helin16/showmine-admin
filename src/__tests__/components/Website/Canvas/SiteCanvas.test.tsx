@@ -1050,10 +1050,11 @@ describe('block style and Space (spec 011)', () => {
   test('bad or absent values are left out; no style adds nothing', () => {
     draw([
       { id: 'a', type: 'text', html: '', style: { background: 'red', padding: 99, align: 'top', maxWidth: 'x' } },
+      { id: 'd', type: 'text', html: '', style: { maxWidth: 319, cornerRadius: 1.5 } },
       { id: 'b', type: 'text', html: '' },
       { id: 'c', type: 'text', html: '', style: [1] },
     ])
-    ;['a', 'b', 'c'].forEach((id) => {
+    ;['a', 'b', 'c', 'd'].forEach((id) => {
       const block = item(id).querySelector('section.site-text') as HTMLElement
       expect(block.getAttribute('style')).toBeNull()
       expect(block.className).toBe('site-text')
@@ -1099,6 +1100,7 @@ describe('block style and Space (spec 011)', () => {
     [{ size: 'custom', height: 150 }, 150],
     [{ size: 'custom' }, 24],
     [{ size: 'custom', height: 500 }, 24],
+    [{ size: 'custom', height: 0 }, 24],
     [{ size: 'huge' }, 24],
     [{ size: 'constructor' }, 24],
   ])('space %j is %d px high, drawn with its label', (fields, height) => {
