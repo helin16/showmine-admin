@@ -556,6 +556,8 @@ const LanguageEN = {
     'website-space-size': 'Size',
     'website-space-height': 'Custom height ({min} to {max} px)',
     'website-space-height-required': 'Enter a height for the custom size.',
+    'website-space-height-range': 'The height must be a whole number from {min} to {max}.',
+    'website-style-range': 'Enter a whole number from {min} to {max}.',
     'website-style': 'Style',
     'website-style-background': 'Background colour',
     'website-style-text-color': 'Text colour',

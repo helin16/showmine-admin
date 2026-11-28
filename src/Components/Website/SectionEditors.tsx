@@ -10,7 +10,14 @@ import PopConfirm from '../Form/Popconfirm'
 import BlockPalette from './Canvas/BlockPalette'
 import { flattenBlocks, getBlocks } from './sectionTree'
 import translate from '../../i18n/translate'
-import { BASES, IWebsiteSection, MAX_ROW_BLOCKS, ROW_OPTIONS, SPACE_CUSTOM_RANGE } from '../../Types/Website/IWebsite'
+import {
+  BASES,
+  BLOCK_STYLE_RANGES,
+  IWebsiteSection,
+  MAX_ROW_BLOCKS,
+  ROW_OPTIONS,
+  SPACE_CUSTOM_RANGE,
+} from '../../Types/Website/IWebsite'
 
 // One editor per section type (specs/001-website-builder, data-model "Section", US2 T035, US5 T062). Limits match the
 // API's. Images are chosen from the company's website images with the media picker.
@@ -701,6 +708,7 @@ const TypeEditor = ({
                   precision={0}
                   value={height}
                   onChange={(value) => set('height', value ?? undefined)}
+                  onBlur={() => height !== undefined && set('height', Math.min(max, Math.max(min, Math.round(height))))}
                 />,
               )
             : null}
@@ -1011,7 +1019,7 @@ const SectionEditor = (props: iSectionEditor) => {
   return (
     <Space orientation={'vertical'} style={{ width: '100%' }}>
       <TypeEditor {...props} onChange={onChange} />
-      <StyleFields section={section} onChange={onChange} />
+      <StyleFields section={section} onChange={onChange} errors={errors} />
       {parents === 0 && section.type !== 'row' ? (
         <Checkbox
           checked={section.sideBySide === true}
@@ -1095,8 +1103,27 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
       errors[hasText ? 'button2Url' : 'button2Text'] = translate('website-section-button2-both')
     }
   }
-  if (section.type === 'space' && section.size === 'custom' && typeof section.height !== 'number') {
-    errors.height = translate('website-space-height-required')
+  // Whole numbers in range, so a value typed and saved without leaving the box does not reach the API's 400.
+  const isWhole = (value: unknown, [min, max]: readonly [number, number]) =>
+    typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
+  if (section.type === 'space') {
+    if (section.size === 'custom' && typeof section.height !== 'number') {
+      errors.height = translate('website-space-height-required')
+    } else if (typeof section.height === 'number' && !isWhole(section.height, SPACE_CUSTOM_RANGE)) {
+      errors.height = translate('website-space-height-range', {
+        min: SPACE_CUSTOM_RANGE[0],
+        max: SPACE_CUSTOM_RANGE[1],
+      })
+    }
+  }
+  const style = section.style as { [key: string]: unknown } | undefined
+  if (style && typeof style === 'object') {
+    ;(Object.keys(BLOCK_STYLE_RANGES) as (keyof typeof BLOCK_STYLE_RANGES)[]).forEach((key) => {
+      const [min, max] = BLOCK_STYLE_RANGES[key]
+      if (style[key] !== undefined && !isWhole(style[key], [min, max])) {
+        errors[`style.${key}`] = translate('website-style-range', { min, max })
+      }
+    })
   }
   if (section.type === 'tile' && typeof section.link === 'string' && !isLink(section.link)) {
     errors.link = translate('website-section-bad-link')

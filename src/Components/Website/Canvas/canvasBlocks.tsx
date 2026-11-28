@@ -61,6 +61,7 @@ export const cleanHtml = (html: string) =>
 const urlOf = (images: iImages, assetId: unknown) =>
   typeof assetId === 'string' ? images[assetId]?.url || undefined : undefined
 
+// background is sent as backgroundColor, so a picture set by the block's own CSS or style stays.
 // The style every block may carry (SMN-97; reader sections/index.tsx getBlockStyle): each value is checked again and a bad
 // one is left out. A text colour is a class plus a variable; the rest is inline. A row keeps its own background.
 const intIn = (value: unknown, min: number, max: number) =>
@@ -71,7 +72,7 @@ export const getBlockStyle = (section: IWebsiteSection) => {
   let className = ''
   if (!given || typeof given !== 'object' || Array.isArray(given)) return { className, style }
   const s = given as { [key: string]: unknown }
-  if (section.type !== 'row' && /^#[0-9a-fA-F]{6}$/.test(`${s.background}`)) style.background = `${s.background}`
+  if (section.type !== 'row' && /^#[0-9a-fA-F]{6}$/.test(`${s.background}`)) style.backgroundColor = `${s.background}`
   if (/^#[0-9a-fA-F]{6}$/.test(`${s.textColor}`)) {
     className = 'site-has-color'
     style['--block-text'] = `${s.textColor}`

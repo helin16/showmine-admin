@@ -21,9 +21,14 @@ const NUMBERS = [
   ['maxWidth', 'website-style-max-width'],
 ] as const
 
-type iStyleFields = { section: IWebsiteSection; onChange: (section: IWebsiteSection) => void }
+type iStyleFields = {
+  section: IWebsiteSection
+  onChange: (section: IWebsiteSection) => void
+  // Problems by field name; a style number's is under `style.<key>`.
+  errors?: { [field: string]: string }
+}
 
-const StyleFields = ({ section, onChange }: iStyleFields) => {
+const StyleFields = ({ section, onChange, errors = {} }: iStyleFields) => {
   const style = (
     section.style && typeof section.style === 'object' && !Array.isArray(section.style) ? section.style : {}
   ) as { [key: string]: unknown }
@@ -46,7 +51,8 @@ const StyleFields = ({ section, onChange }: iStyleFields) => {
             <input
               id={id(key)}
               type={'color'}
-              value={COLOR.test(`${style[key]}`) ? `${style[key]}` : '#000000'}
+              // Not black when unset: picking the colour already shown fires no change, so black could not be chosen.
+              value={COLOR.test(`${style[key]}`) ? `${style[key]}` : key === 'background' ? '#ffffff' : '#222222'}
               onChange={(e) => setKey(key, e.target.value)}
             />{' '}
             {style[key] !== undefined ? (
@@ -94,7 +100,13 @@ const StyleFields = ({ section, onChange }: iStyleFields) => {
                 // Not clamped per keystroke, so 350 can be typed into a 320 to 1200 field.
                 onChange={(e) => setKey(key, e.target.value === '' ? undefined : Number(e.target.value))}
                 onBlur={() => value !== undefined && setKey(key, Math.min(max, Math.max(min, Math.round(value))))}
+                aria-invalid={errors[`style.${key}`] ? true : undefined}
               />
+              {errors[`style.${key}`] ? (
+                <div role={'alert'} className={'ant-form-item-explain-error'}>
+                  {errors[`style.${key}`]}
+                </div>
+              ) : null}
             </div>
           )
         })}

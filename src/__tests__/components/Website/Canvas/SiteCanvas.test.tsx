@@ -1034,7 +1034,7 @@ describe('block style and Space (spec 011)', () => {
     const block = item('x').querySelector('section.site-text') as HTMLElement
     expect(block).toHaveClass('site-has-color')
     expect(block.style.getPropertyValue('--block-text')).toBe('#445566')
-    expect(block.style.background).toBe('rgb(17, 34, 51)')
+    expect(block.style.backgroundColor).toBe('rgb(17, 34, 51)')
     expect(block.style.textAlign).toBe('center')
     expect(block.style.padding).toBe('10px')
     expect(block.style.borderRadius).toBe('4px')
@@ -1075,11 +1075,11 @@ describe('block style and Space (spec 011)', () => {
     ])
     const row = item('r').querySelector('section.site-flex') as HTMLElement
     expect(row.style.getPropertyValue('--flex-bg')).toBe('#abcdef')
-    expect(row.style.background).toBe('')
+    expect(row.style.backgroundColor).toBe('')
     expect(row).toHaveClass('site-has-color')
     expect(row.style.padding).toBe('5px')
     const tile = item('n').querySelector('.site-tile') as HTMLElement
-    expect(tile.style.background).toBe('rgb(34, 34, 34)')
+    expect(tile.style.backgroundColor).toBe('rgb(34, 34, 34)')
     expect(tile.style.textAlign).toBe('right')
     expect((item('l').querySelector('a.site-tile') as HTMLElement).style.padding).toBe('7px')
   })
@@ -1115,5 +1115,21 @@ describe('block style and Space (spec 011)', () => {
     const space = item('sp').querySelector('div.site-space') as HTMLElement
     expect(space.style.height).toBe('48px')
     expect(space.style.marginTop).toBe('10px')
+  })
+
+  test('a hero with a picture keeps it when the style has a background', () => {
+    draw([{ id: 'h', type: 'hero', heading: 'Hi', imageAssetId: 'a1', style: { background: '#112233' } }])
+    const hero = item('h').querySelector('section.site-hero') as HTMLElement
+    expect(hero.style.backgroundImage).toContain('a1.png')
+    expect(hero.style.backgroundColor).toBe('rgb(17, 34, 51)')
+  })
+
+  test('the frame of a top-level space has no margin or minimum height', () => {
+    draw([
+      { id: 'sp', type: 'space' },
+      { id: 'x', type: 'text', html: '' },
+    ])
+    expect(item('sp')).toHaveClass('is-space')
+    expect(item('x')).not.toHaveClass('is-space')
   })
 })

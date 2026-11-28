@@ -127,6 +127,11 @@ const Canvas = styled.div`
   .canvas-item.is-row {
     margin: 0;
   }
+  /* The Reader's space is a div with no block margin, so its frame adds none and is no taller than the space. */
+  .canvas-item.is-space {
+    margin: 0;
+    min-height: 0;
+  }
   /* A block inside a row is picked by clicking it. */
   .canvas-child {
     cursor: pointer;
@@ -450,7 +455,7 @@ const SiteCanvas = ({
                           }
                           return Object.keys(margins).length ? margins : undefined
                         })()}
-                        className={`canvas-item${isSelected ? ' is-selected' : ''}${hasProblem ? ' has-problem' : ''}${isHiddenHere(section) ? ' canvas-hidden-here' : ''}${section.type === 'row' ? ' is-row' : ''}`}
+                        className={`canvas-item${isSelected ? ' is-selected' : ''}${hasProblem ? ' has-problem' : ''}${isHiddenHere(section) ? ' canvas-hidden-here' : ''}${section.type === 'row' ? ' is-row' : ''}${section.type === 'space' ? ' is-space' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation()
                           onSelect(section.id)

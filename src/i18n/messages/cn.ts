@@ -548,6 +548,8 @@ const LanguageCN = {
     'website-space-size': '大小',
     'website-space-height': '自定义高度（{min} 到 {max} px）',
     'website-space-height-required': '请填写自定义高度。',
+    'website-space-height-range': '高度须为 {min} 到 {max} 之间的整数。',
+    'website-style-range': '请填写 {min} 到 {max} 之间的整数。',
     'website-style': '样式',
     'website-style-background': '背景颜色',
     'website-style-text-color': '文字颜色',

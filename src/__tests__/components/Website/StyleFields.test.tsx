@@ -125,3 +125,44 @@ describe('Space block (SMN-98)', () => {
     expect(last(onChange)).toMatchObject({ size: 'custom', height: 120 })
   })
 })
+
+describe('checks and colours (review fixes)', () => {
+  test.each([
+    ['padding', 5000],
+    ['padding', 10.5],
+    ['cornerRadius', 25],
+    ['spaceAbove', -1],
+    ['maxWidth', 319],
+  ])('style %s = %s cannot be saved', (key, value) => {
+    expect(checkSection({ id: 's', type: 'text', style: { [key]: value } })).toHaveProperty([`style.${key}`])
+  })
+
+  test('style numbers at the limits can be saved', () => {
+    expect(
+      checkSection({ id: 's', type: 'text', style: { padding: 64, maxWidth: 1200, cornerRadius: 0 } }),
+    ).toStrictEqual({})
+  })
+
+  test('a style number problem shows under its field', () => {
+    renderEditor({ type: 'text', style: { padding: 5000 } }, { errors: { 'style.padding': 'Too big' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Too big')
+  })
+
+  test.each([0, 401, 1.5, 500])('space height %s cannot be saved', (height) => {
+    expect(checkSection({ id: 's', type: 'space', size: 'custom', height })).toHaveProperty('height')
+  })
+
+  test('space height 1 and 400 can be saved; a typed height is clamped on blur', () => {
+    expect(checkSection({ id: 's', type: 'space', size: 'custom', height: 1 })).toStrictEqual({})
+    expect(checkSection({ id: 's', type: 'space', size: 'custom', height: 400 })).toStrictEqual({})
+    const onChange = renderEditor({ type: 'space', size: 'custom', height: 500 })
+    fireEvent.blur(screen.getByLabelText('Custom height (1 to 400 px)'))
+    expect(last(onChange)).toMatchObject({ height: 400 })
+  })
+
+  test('unset colours do not show black, so black is a real choice', () => {
+    renderEditor({ type: 'text', html: '' })
+    expect(screen.getByLabelText('Background colour')).toHaveValue('#ffffff')
+    expect(screen.getByLabelText('Text colour')).not.toHaveValue('#000000')
+  })
+})
