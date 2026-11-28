@@ -1041,6 +1041,7 @@ describe('block style and Space (spec 011)', () => {
     expect(block.style.marginTop).toBe('0px')
     expect(block.style.marginBottom).toBe('30px')
     expect(block.style.maxWidth).toBe('600px')
+    expect(block.style.boxSizing).toBe('border-box')
     expect(block.style.marginInline).toBe('auto')
     // The frame's own margins give way to the block's.
     expect(item('x').style.marginTop).toBe('0px')

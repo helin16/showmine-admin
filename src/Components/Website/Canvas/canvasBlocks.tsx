@@ -91,6 +91,7 @@ export const getBlockStyle = (section: IWebsiteSection) => {
   if (maxWidth !== undefined) {
     style.maxWidth = `${maxWidth}px`
     style.marginInline = 'auto'
+    style.boxSizing = 'border-box'
   }
   return { className, style }
 }
