@@ -103,12 +103,28 @@ export const getBlockStyle = (section: IWebsiteSection) => {
   return { className, style }
 }
 
+// Braces outside comments and strings close as they open, so the CSS cannot end the canvas nesting early (review: a
+// stray `}` would let every admin of the company load rules aimed at the admin itself). Escapes are taken as text.
+export const isBalanced = (css: string) => {
+  let depth = 0
+  for (const char of css.replace(
+    /\/\*[\s\S]*?(\*\/|$)|"(\\[\s\S]|[^"\\])*("|$)|'(\\[\s\S]|[^'\\])*('|$)|\\[\s\S]/g,
+    '',
+  )) {
+    if (char === '{') depth += 1
+    if (char === '}' && --depth < 0) return false
+  }
+  return depth === 0
+}
+
 // The site's CSS (SMN-99) for the canvas: nested in .site-canvas, so a rule such as `p { … }` styles the canvas, not
-// the admin around it. Left out as the Reader leaves it out.
-// ponytail: a stray `}` can still end the nesting early and style the admin, for the user who wrote it only; parse
-// the CSS if that is ever a problem.
+// the admin around it. Left out as the Reader leaves it out, and when its braces do not balance.
 export const getCanvasCss = (customCss: unknown) =>
-  typeof customCss === 'string' && customCss.length <= CUSTOM_CSS_MAX && !customCss.includes('<') && customCss.trim()
+  typeof customCss === 'string' &&
+  customCss.length <= CUSTOM_CSS_MAX &&
+  !customCss.includes('<') &&
+  customCss.trim() &&
+  isBalanced(customCss)
     ? `.site-canvas {\n${customCss}\n}`
     : undefined
 // The outermost element's class and style: the block's own, then its style's (which may replace a margin).

@@ -7,6 +7,7 @@ import {
   FOOTER_ICONS,
   getCanvasCss,
   getThemeStyle,
+  isBalanced,
 } from '../../../../Components/Website/Canvas/canvasBlocks'
 import WebsiteService from '../../../../Services/WebsiteService'
 import { IWebsiteSection } from '../../../../Types/Website/IWebsite'
@@ -1183,5 +1184,26 @@ describe('class names and custom CSS (SMN-99)', () => {
 
   test('20000 characters is the most', () => {
     expect(getCanvasCss('p'.repeat(20000))).toHaveLength(20000 + 17)
+  })
+
+  // Review: a stray `}` would end the nesting and style the admin around the canvas.
+  test.each([
+    ['} .ant-btn { display: none } .x {'],
+    ['p { color: red }}'],
+    ['p { color: red'],
+    ['/* { */ }'],
+    ['a::after { content: "{" } }'],
+  ])('unbalanced %p is not drawn', (css) => {
+    expect(getCanvasCss(css)).toBeUndefined()
+  })
+
+  test.each([
+    ['@media (max-width: 600px) { .a { color: red } }'],
+    ['a::after { content: "}" } /* } */'],
+    ["a::after { content: '\\'}' }"],
+    ['.a\\{b { color: red }'],
+  ])('balanced %p is drawn', (css) => {
+    expect(isBalanced(css)).toBe(true)
+    expect(getCanvasCss(css)).toBe(`.site-canvas {\n${css}\n}`)
   })
 })
