@@ -456,7 +456,14 @@ const HeadingBlock = ({ section }: iBlock) => {
   )
   return (
     <section className={className} style={style}>
-      <h2 className={'site-heading-title'}>{`${section.title ?? ''}`}</h2>
+      {/* Untitled, the canvas shows a faint "Header" so the block can be seen and clicked; the site shows nothing. */}
+      {`${section.title ?? ''}`.trim() ? (
+        <h2 className={'site-heading-title'}>{`${section.title}`}</h2>
+      ) : (
+        <h2 className={'site-heading-title'} style={{ opacity: 0.35 }}>
+          {translate('website-section-type-heading')}
+        </h2>
+      )}
       {section.text ? <p className={'site-heading-text'}>{`${section.text}`}</p> : null}
     </section>
   )

@@ -1172,7 +1172,7 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
     if (section.size === 'custom' && typeof section.fontSize !== 'number') {
       errors.fontSize = translate('website-heading-font-size-required')
     } else if (typeof section.fontSize === 'number' && !isWhole(section.fontSize, HEADING_CUSTOM_RANGE)) {
-      errors.fontSize = translate('website-space-height-range', {
+      errors.fontSize = translate('website-heading-font-size-range', {
         min: HEADING_CUSTOM_RANGE[0],
         max: HEADING_CUSTOM_RANGE[1],
       })

@@ -63,9 +63,9 @@ describe('Header block (SMN-101)', () => {
     expect(checkSection({ id: 's', type: 'heading', title: 'T', size: 'custom' } as never)).toStrictEqual({
       fontSize: 'Enter a size for the custom size.',
     })
-    expect(
-      checkSection({ id: 's', type: 'heading', title: 'T', size: 'custom', fontSize: 97 } as never),
-    ).toHaveProperty('fontSize')
+    expect(checkSection({ id: 's', type: 'heading', title: 'T', size: 'custom', fontSize: 97 } as never)).toStrictEqual(
+      { fontSize: 'The size must be a whole number from 12 to 96.' },
+    )
     expect(checkSection({ id: 's', type: 'heading', title: 'T', fontSize: 11 } as never)).toHaveProperty('fontSize')
     expect(checkSection({ id: 's', type: 'heading', title: 'T', size: 'custom', fontSize: 12 } as never)).toStrictEqual(
       {},
@@ -92,6 +92,14 @@ describe('Header block (SMN-101)', () => {
     expect(custom.style.getPropertyValue('--heading-size')).toBe('50px')
     expect(custom.style.textAlign).toBe('left')
     expect(custom.querySelector('p')).toBeNull()
+  })
+
+  test('untitled, the canvas shows a faint Header', () => {
+    const Heading = BLOCKS.heading
+    const { container } = render(<Heading section={{ id: 'h', type: 'heading', title: ' ' }} images={{}} />)
+    const title = container.querySelector('h2') as HTMLElement
+    expect(title).toHaveTextContent('Header')
+    expect(title.style.opacity).toBe('0.35')
   })
 
   test.each([

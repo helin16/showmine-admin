@@ -555,6 +555,7 @@ const LanguageEN = {
     'website-heading-size': 'Title size',
     'website-heading-font-size': 'Custom size ({min} to {max} px)',
     'website-heading-font-size-required': 'Enter a size for the custom size.',
+    'website-heading-font-size-range': 'The size must be a whole number from {min} to {max}.',
     'website-opt-custom': 'Custom',
     'website-style-align-left': 'Align left',
     'website-style-align-center': 'Align centre',
