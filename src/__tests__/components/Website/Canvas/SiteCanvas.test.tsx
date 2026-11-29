@@ -1200,7 +1200,7 @@ describe('class names and custom CSS (SMN-99)', () => {
   test.each([
     ['@media (max-width: 600px) { .a { color: red } }'],
     ['a::after { content: "}" } /* } */'],
-    ["a::after { content: '\\'}' }"],
+    ['a::after { content: "\\"}" }'],
     ['.a\\{b { color: red }'],
   ])('balanced %p is drawn', (css) => {
     expect(isBalanced(css)).toBe(true)
