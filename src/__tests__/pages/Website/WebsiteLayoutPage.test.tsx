@@ -356,6 +356,32 @@ describe('WebsiteLayoutPage', () => {
     })
   })
 
+  // SMN-99: the site's CSS, saved with the theme and drawn on the canvas; emptied, it is sent empty.
+  test('the theme: custom CSS is saved and shown on the canvas', async () => {
+    vi.mocked(WebsiteService.update).mockResolvedValue(website() as never)
+    await loaded()
+    tab('Theme')
+    const box = screen.getByLabelText('Custom CSS')
+    expect(box).toHaveAttribute('maxLength', '20000')
+    type(box, '.promo { color: red }')
+    expect(document.querySelector('style[data-site-css]')?.textContent).toBe('.site-canvas {\n.promo { color: red }\n}')
+    fireEvent.click(saveBtn())
+    await waitFor(() => expect(WebsiteService.update).toHaveBeenCalled())
+    expect(lastSaved().theme).toStrictEqual({
+      primaryColor: '#111111',
+      fontPair: 'classic',
+      customCss: '.promo { color: red }',
+    })
+  })
+
+  test('the theme: CSS with < is marked before saving', async () => {
+    await loaded()
+    tab('Theme')
+    type(screen.getByLabelText('Custom CSS'), 'p{}</style>')
+    expect(screen.getByText('CSS cannot contain <. Remove any HTML tags.')).toHaveAttribute('role', 'alert')
+    expect(document.querySelector('style[data-site-css]')).toBeNull()
+  })
+
   test('problems from the API open their tab and show at the field', async () => {
     vi.mocked(WebsiteService.update).mockRejectedValue(
       httpError(400, {

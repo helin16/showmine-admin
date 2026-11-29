@@ -13,6 +13,8 @@ import translate from '../../i18n/translate'
 import {
   BASES,
   BLOCK_STYLE_RANGES,
+  CLASS_NAME_MAX,
+  CLASS_NAMES,
   IWebsiteSection,
   MAX_ROW_BLOCKS,
   ROW_OPTIONS,
@@ -1124,6 +1126,14 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
         errors[`style.${key}`] = translate('website-style-range', { min, max })
       }
     })
+    // SMN-99: class names as the API takes them.
+    const { className } = style
+    if (
+      className !== undefined &&
+      !(typeof className === 'string' && className.length <= CLASS_NAME_MAX && CLASS_NAMES.test(className))
+    ) {
+      errors['style.className'] = translate('website-style-class-bad')
+    }
   }
   if (section.type === 'tile' && typeof section.link === 'string' && !isLink(section.link)) {
     errors.link = translate('website-section-bad-link')

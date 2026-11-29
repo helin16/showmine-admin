@@ -8,7 +8,7 @@ import ICompany from '../../../Types/Company/ICompany'
 import IWebsite, { IWebsiteSection } from '../../../Types/Website/IWebsite'
 import WebsiteService from '../../../Services/WebsiteService'
 import translate from '../../../i18n/translate'
-import { BLOCKS, Footer, getBlockStyle, getThemeStyle, iImages } from './canvasBlocks'
+import { BLOCKS, Footer, getBlockStyle, getCanvasCss, getThemeStyle, iImages } from './canvasBlocks'
 import getRows from './getRows'
 
 // The page as the website shows it (specs/004-website-visual-editor, US2): the Reader's /website.css, the theme, the
@@ -290,6 +290,7 @@ const SiteCanvas = ({
   }, [stylesUrl])
 
   const { fontPair, style } = website?.theme || {}
+  const customCss = getCanvasCss(website?.theme?.customCss)
   const header = website?.layout?.header || {}
   const hidden = header.hiddenPageIds || []
   // As the Reader: with no logo shown, the name always is, so the home link is never empty.
@@ -328,6 +329,8 @@ const SiteCanvas = ({
         />
       ) : null}
       {css ? <style>{css}</style> : null}
+      {/* After /website.css, as on the site (SMN-99). Set as HTML: React would escape `>` in child selectors. */}
+      {customCss ? <style data-site-css={''} dangerouslySetInnerHTML={{ __html: customCss }} /> : null}
       <Toolbar>
         <div />
         <div className={'canvas-devices'} role={'group'} aria-label={translate('website-canvas-width')}>
@@ -391,8 +394,9 @@ const SiteCanvas = ({
                 onSelectPart?.('header')
               }}
             >
-              <a className={'site-name'} href={'#'} aria-label={showsName ? undefined : company?.name}>
-                {showsLogo ? <img src={company?.LogoAsset?.url} alt={''} /> : null}
+              {/* As the Reader (SMN-100): the logo names the link when the name is hidden. */}
+              <a className={'site-name'} href={'#'}>
+                {showsLogo ? <img src={company?.LogoAsset?.url} alt={showsName ? '' : company?.name || ''} /> : null}
                 {showsName ? <span>{company?.name}</span> : null}
               </a>
               <button

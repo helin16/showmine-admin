@@ -166,3 +166,39 @@ describe('checks and colours (review fixes)', () => {
     expect(screen.getByLabelText('Text colour')).not.toHaveValue('#000000')
   })
 })
+
+describe('class names (SMN-99)', () => {
+  test('are typed, tidied on leaving the field, and removed when emptied', () => {
+    const onChange = renderEditor({ type: 'text', html: '', style: { className: ' promo   dark ' } })
+    const input = screen.getByLabelText('Class names')
+    expect(input).toHaveAttribute('maxLength', '100')
+    fireEvent.blur(input)
+    expect(last(onChange).style).toStrictEqual({ className: 'promo dark' })
+    fireEvent.change(input, { target: { value: 'band' } })
+    expect(last(onChange).style).toStrictEqual({ className: 'band' })
+    fireEvent.change(input, { target: { value: '' } })
+    expect(last(onChange)).not.toHaveProperty('style')
+  })
+
+  test('only spaces are removed on leaving the field', () => {
+    const onChange = renderEditor({ type: 'text', html: '', style: { className: '   ', padding: 4 } })
+    fireEvent.blur(screen.getByLabelText('Class names'))
+    expect(last(onChange).style).toStrictEqual({ padding: 4 })
+  })
+
+  test('a problem shows at the field', () => {
+    renderEditor({ type: 'text', html: '', style: { className: '1st' } }, { errors: { 'style.className': 'Bad name' } })
+    expect(screen.getByLabelText('Class names')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('Bad name')
+  })
+
+  test.each([['promo'], ['_a -b c-1'], ['x'.repeat(100)]])('checkSection takes %p', (className) => {
+    expect(checkSection({ id: 's', type: 'space', style: { className } } as never)).toStrictEqual({})
+  })
+
+  test.each([['1st'], ['a  b'], [' a'], ['a.b'], ['x'.repeat(101)], [7]])('checkSection refuses %p', (className) => {
+    expect(checkSection({ id: 's', type: 'space', style: { className } } as never)).toStrictEqual({
+      'style.className': 'Use letters, digits, - and _ only, not starting with a digit, separated by single spaces.',
+    })
+  })
+})

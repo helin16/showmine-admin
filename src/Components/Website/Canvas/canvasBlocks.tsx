@@ -4,6 +4,9 @@ import IAsset from '../../../Types/Asset/IAsset'
 import ICompany from '../../../Types/Company/ICompany'
 import {
   BASES,
+  CLASS_NAME_MAX,
+  CLASS_NAMES,
+  CUSTOM_CSS_MAX,
   IWebsiteFooterItem,
   IWebsiteLayout,
   IWebsiteSection,
@@ -93,8 +96,21 @@ export const getBlockStyle = (section: IWebsiteSection) => {
     style.marginInline = 'auto'
     style.boxSizing = 'border-box'
   }
+  // The site's own class names (SMN-99), for its custom CSS.
+  if (typeof s.className === 'string' && s.className.length <= CLASS_NAME_MAX && CLASS_NAMES.test(s.className)) {
+    className = className ? `${className} ${s.className}` : s.className
+  }
   return { className, style }
 }
+
+// The site's CSS (SMN-99) for the canvas: nested in .site-canvas, so a rule such as `p { … }` styles the canvas, not
+// the admin around it. Left out as the Reader leaves it out.
+// ponytail: a stray `}` can still end the nesting early and style the admin, for the user who wrote it only; parse
+// the CSS if that is ever a problem.
+export const getCanvasCss = (customCss: unknown) =>
+  typeof customCss === 'string' && customCss.length <= CUSTOM_CSS_MAX && !customCss.includes('<') && customCss.trim()
+    ? `.site-canvas {\n${customCss}\n}`
+    : undefined
 // The outermost element's class and style: the block's own, then its style's (which may replace a margin).
 const bp = (section: IWebsiteSection, base: string, own?: React.CSSProperties) => {
   const { className, style } = getBlockStyle(section)

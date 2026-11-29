@@ -1,7 +1,14 @@
 import IBaseModel from '../IBaseModel'
 
 // Search and sharing details of the site or a page; an empty one falls back to the site's, then the company's.
-export type IWebsiteSeo = { title?: string; description?: string; imageAssetId?: string | null }
+export type IWebsiteSeo = {
+  title?: string
+  description?: string
+  imageAssetId?: string | null
+  // The site's only (SMN-100): the name after "|" in page titles, and the site's icon.
+  siteName?: string
+  faviconAssetId?: string | null
+}
 
 // Colours, fonts and width (specs/001; slice 4a of specs/004 adds all but the main colour and fonts).
 export type IWebsiteTheme = {
@@ -15,6 +22,8 @@ export type IWebsiteTheme = {
   contentWidth?: number
   // plain (absent) or airy, the look of showmine.com.au (SMN-93).
   style?: string
+  // The site's own CSS (SMN-99): every page of the site loads it after the site's styles.
+  customCss?: string
 }
 export const CONTENT_WIDTHS = [960, 1140, 1280]
 export const FONT_PAIRS = ['modern', 'classic', 'friendly']
@@ -81,15 +90,22 @@ type IWebsite = IBaseModel & {
 
 // The same SEO always looks the same, so an emptied field or another key order is not taken for a change. All three
 // keys are sent, as the API keeps a key that is left out.
-export const toSeo = (seo?: IWebsiteSeo | null): IWebsiteSeo => ({
+export const toSeo = (seo?: IWebsiteSeo | null, site = false): IWebsiteSeo => ({
   title: seo?.title || '',
   description: seo?.description || '',
   imageAssetId: seo?.imageAssetId || null,
+  // The site's SEO also has its name and icon (SMN-100).
+  ...(site ? { siteName: seo?.siteName || '', faviconAssetId: seo?.faviconAssetId || null } : {}),
 })
 
 // The API's limits on SEO text.
 export const SEO_TITLE_MAX = 70
 export const SEO_DESCRIPTION_MAX = 160
+export const SITE_NAME_MAX = 80
+// The API's limits on the site's CSS and a block's class names (SMN-99).
+export const CUSTOM_CSS_MAX = 20000
+export const CLASS_NAME_MAX = 100
+export const CLASS_NAMES = /^[A-Za-z_-][A-Za-z0-9_-]*( [A-Za-z_-][A-Za-z0-9_-]*)*$/
 
 // The API's rule for a custom domain: a lower-case host name such as www.example.com; an international one in
 // punycode (xn--...). The API also refuses ShowMine's own domain.

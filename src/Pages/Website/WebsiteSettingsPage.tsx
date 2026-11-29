@@ -47,10 +47,18 @@ const initState: iState = { loading: false, errors: {}, saving: false, isStale: 
 const DOMAIN_TAKEN = 'That domain is taken.'
 
 // The fields that show their own problems.
-const SHOWN_PATHS = ['seo.title', 'seo.description', 'seo.imageAssetId', 'customDomain', 'customDomainStatus']
+const SHOWN_PATHS = [
+  'seo.title',
+  'seo.description',
+  'seo.imageAssetId',
+  'seo.siteName',
+  'seo.faviconAssetId',
+  'customDomain',
+  'customDomainStatus',
+]
 
 const toForm = (website: IWebsite): iForm => ({
-  seo: toSeo(website.seo),
+  seo: toSeo(website.seo, true),
   customDomain: website.customDomain || '',
   customDomainStatus: website.customDomainStatus,
 })
@@ -72,14 +80,17 @@ const WebsiteSettingsPage = () => {
       .then((website) => {
         if (!isCurrent) return
         setState((s) => ({ ...s, website, form: toForm(website) }))
-        const imageId = website.seo?.imageAssetId
-        if (imageId) {
-          // The thumbnail only: a failure leaves it loading, and saving still works.
-          WebsiteService.getImages(1, [imageId])
+        // The sharing image and the icon (SMN-100).
+        const imageIds = [website.seo?.imageAssetId, website.seo?.faviconAssetId].filter((id): id is string => !!id)
+        if (imageIds.length > 0) {
+          // The thumbnails only: a failure leaves them loading, and saving still works.
+          WebsiteService.getImages(1, imageIds)
             .then(({ data }) => {
               if (!isCurrent) return
-              const found = data.find((asset) => `${asset.id}` === imageId) ?? null
-              setState((s) => ({ ...s, images: { ...s.images, [imageId]: found } }))
+              const found = Object.fromEntries(
+                imageIds.map((id) => [id, data.find((asset) => `${asset.id}` === id) ?? null]),
+              )
+              setState((s) => ({ ...s, images: { ...s.images, ...found } }))
             })
             .catch(() => undefined)
         }
@@ -125,7 +136,7 @@ const WebsiteSettingsPage = () => {
     setState((s) => ({ ...s, saving: true, errors: {} }))
     WebsiteService.update({
       // Sent only when changed: an SEO change counts as something to publish.
-      ...(isSame(form.seo, toSeo(website.seo)) ? {} : { seo: form.seo }),
+      ...(isSame(form.seo, toSeo(website.seo, true)) ? {} : { seo: form.seo }),
       customDomain: customDomain || null,
       // Only staff may send it, only a change, and only for the saved domain: a new domain is pending until checked.
       ...(isSuperAdmin &&
@@ -223,6 +234,7 @@ const WebsiteSettingsPage = () => {
             idPrefix={'website-seo'}
             seo={form.seo}
             help={translate('website-seo-site-help')}
+            site
             errors={seoErrors}
             images={state.images}
             onImagesPicked={(assets) =>

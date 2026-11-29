@@ -8,6 +8,7 @@ import IAsset from '../../Types/Asset/IAsset'
 import {
   CONTACT_ICONS,
   CONTENT_WIDTHS,
+  CUSTOM_CSS_MAX,
   FONT_PAIRS,
   THEME_STYLES,
   FOOTER_ITEM_TYPES,
@@ -479,6 +480,32 @@ export const ThemeEditor = ({ theme, errors, onChange }: iTheme) => (
         ))}
       </Radio.Group>
       <Problem path={'theme.style'} errors={errors} />
+    </div>
+    {/* SMN-99: the site's own CSS, loaded on every page after the site's styles. Emptied, it is sent empty, as the API
+        keeps a key that is left out. */}
+    <div className={'website-section-field'}>
+      <label htmlFor={idOf('theme.customCss')}>{translate('website-theme-custom-css')}</label>
+      <div id={`${idOf('theme.customCss')}-help`}>
+        <small>{translate('website-theme-custom-css-help')}</small>
+      </div>
+      <Input.TextArea
+        id={idOf('theme.customCss')}
+        value={theme.customCss || ''}
+        maxLength={CUSTOM_CSS_MAX}
+        autoSize={{ minRows: 4, maxRows: 20 }}
+        spellCheck={false}
+        style={{ fontFamily: 'monospace' }}
+        placeholder={'.promo { background: #f5f7fa; }'}
+        aria-describedby={`${idOf('theme.customCss')}-help`}
+        status={theme.customCss?.includes('<') ? 'error' : undefined}
+        onChange={(e) => onChange({ ...theme, customCss: e.target.value })}
+      />
+      {theme.customCss?.includes('<') ? (
+        <div role={'alert'} className={'ant-form-item-explain-error'}>
+          {translate('website-theme-custom-css-no-tag')}
+        </div>
+      ) : null}
+      <Problem path={'theme.customCss'} errors={errors} />
     </div>
   </Space>
 )

@@ -570,6 +570,10 @@ const LanguageEN = {
     'website-style-clear': 'Clear',
     'website-style-clear-named': 'Clear {name}',
     'website-style-default': 'Default',
+    'website-style-class': 'Class names',
+    'website-style-class-help': 'For the custom CSS in Layout > Theme: letters, digits, - and _, separated by spaces.',
+    'website-style-class-bad':
+      'Use letters, digits, - and _ only, not starting with a digit, separated by single spaces.',
     'website-row-content-width': 'Content width',
     'website-row-background': 'Background colour',
     'website-row-background-none': 'No background',
@@ -708,6 +712,10 @@ const LanguageEN = {
     'website-theme-style': 'Style',
     'website-theme-style-plain': 'Plain',
     'website-theme-style-airy': 'Airy (as showmine.com.au)',
+    'website-theme-custom-css': 'Custom CSS',
+    'website-theme-custom-css-help':
+      'Loaded on every page of the site, after its own styles. Give a block class names in its Style part to style it, as .promo { … }.',
+    'website-theme-custom-css-no-tag': 'CSS cannot contain <. Remove any HTML tags.',
     'website-images-none': 'No images yet. Upload one above.',
     'website-images-load-failed': 'The images could not be loaded: {message}',
     'website-images-more': 'Load more',
@@ -751,6 +759,9 @@ const LanguageEN = {
     'website-seo-title': 'Search title',
     'website-seo-description': 'Search description',
     'website-seo-image': 'Sharing image',
+    'website-seo-site-name': 'Site name in page titles',
+    'website-seo-site-name-empty': 'Empty: the company name',
+    'website-seo-favicon': 'Site icon (browser tab)',
     'website-seo-site-help':
       'Shown in search results and when the site is shared. Pages without their own use these; empty ones use the company name and logo.',
     'website-seo-page-help':

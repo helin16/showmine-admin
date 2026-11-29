@@ -3,7 +3,7 @@ import { Radio } from 'antd'
 import Button from '../Form/Button'
 import Space from '../Form/Space'
 import translate from '../../i18n/translate'
-import { BLOCK_STYLE_RANGES, IWebsiteSection } from '../../Types/Website/IWebsite'
+import { BLOCK_STYLE_RANGES, CLASS_NAME_MAX, IWebsiteSection } from '../../Types/Website/IWebsite'
 
 // The "Style" part at the end of every block's editor (SMN-97), as mgg-ui's ComponentStyleFields: set choices only.
 // Every key is optional; Clear / Default / an empty number removes it, and an empty style is removed from the block.
@@ -110,6 +110,32 @@ const StyleFields = ({ section, onChange, errors = {} }: iStyleFields) => {
             </div>
           )
         })}
+        {/* SMN-99: names the site's custom CSS can use, as `.promo`. */}
+        <div>
+          <label htmlFor={id('className')}>{translate('website-style-class')}</label>{' '}
+          <input
+            id={id('className')}
+            type={'text'}
+            maxLength={CLASS_NAME_MAX}
+            placeholder={'promo dark-band'}
+            value={typeof style.className === 'string' ? style.className : ''}
+            onChange={(e) => setKey('className', e.target.value === '' ? undefined : e.target.value)}
+            onBlur={() =>
+              typeof style.className === 'string' &&
+              setKey('className', style.className.trim().replace(/\s+/g, ' ') || undefined)
+            }
+            aria-invalid={errors['style.className'] ? true : undefined}
+            aria-describedby={id('className-help')}
+          />
+          <div id={id('className-help')}>
+            <small>{translate('website-style-class-help')}</small>
+          </div>
+          {errors['style.className'] ? (
+            <div role={'alert'} className={'ant-form-item-explain-error'}>
+              {errors['style.className']}
+            </div>
+          ) : null}
+        </div>
       </Space>
     </div>
   )

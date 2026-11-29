@@ -2,7 +2,12 @@ import React from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import SiteCanvas from '../../../../Components/Website/Canvas/SiteCanvas'
-import { cleanHtml, FOOTER_ICONS, getThemeStyle } from '../../../../Components/Website/Canvas/canvasBlocks'
+import {
+  cleanHtml,
+  FOOTER_ICONS,
+  getCanvasCss,
+  getThemeStyle,
+} from '../../../../Components/Website/Canvas/canvasBlocks'
 import WebsiteService from '../../../../Services/WebsiteService'
 import { IWebsiteSection } from '../../../../Types/Website/IWebsite'
 import { stubMatchMedia } from '../../Access/domHelpers'
@@ -569,6 +574,9 @@ describe('SiteCanvas layout', () => {
     const name = within(nav()).getByRole('link', { name: 'Acme' })
     expect(name).not.toHaveTextContent('Acme')
     expect(name.querySelector('img')).toHaveAttribute('src', 'https://cdn.test/logo.png')
+    // SMN-100: the logo names the link, as on the site.
+    expect(name.querySelector('img')).toHaveAttribute('alt', 'Acme')
+    expect(name).not.toHaveAttribute('aria-label')
   })
 
   test('with no logo shown, the name is shown anyway', () => {
@@ -1134,5 +1142,46 @@ describe('block style and Space (spec 011)', () => {
     ])
     expect(item('sp')).toHaveClass('is-space')
     expect(item('x')).not.toHaveClass('is-space')
+  })
+})
+
+// SMN-99: the site's class names on the block, and its custom CSS nested in the canvas.
+describe('class names and custom CSS (SMN-99)', () => {
+  const withCss = (customCss: unknown, sections: IWebsiteSection[] = []) =>
+    render(
+      <SiteCanvas
+        {...(props({
+          sections,
+          website: { ...props().website, theme: { ...props().website.theme, customCss } },
+        }) as never)}
+      />,
+    )
+
+  test('class names go on the block, after its own and the text colour class', () => {
+    withCss(undefined, [{ id: 'x', type: 'text', html: '', style: { className: 'promo _b-2', textColor: '#000000' } }])
+    const block = screen.getByTestId('canvas-item-x').querySelector('section') as HTMLElement
+    expect(block.className).toBe('site-text site-has-color promo _b-2')
+  })
+
+  test.each([['1st'], ['a  b'], ['a"b'], ['x'.repeat(101)], [['a']]])('class names %p are left out', (className) => {
+    withCss(undefined, [{ id: 'x', type: 'text', html: '', style: { className } }])
+    const block = screen.getByTestId('canvas-item-x').querySelector('section') as HTMLElement
+    expect(block.className).toBe('site-text')
+  })
+
+  test('the CSS is nested in the canvas, after the site styles, child selectors kept', () => {
+    const css = '.promo > p { color: red }'
+    const { container } = withCss(css)
+    const tag = container.querySelector('style[data-site-css]')
+    expect(tag?.textContent).toBe(`.site-canvas {\n${css}\n}`)
+  })
+
+  test.each([[undefined], [' '], ['p{}</style>'], ['x'.repeat(20001)], [3]])('no CSS for %p', (customCss) => {
+    const { container } = withCss(customCss)
+    expect(container.querySelector('style[data-site-css]')).toBeNull()
+  })
+
+  test('20000 characters is the most', () => {
+    expect(getCanvasCss('p'.repeat(20000))).toHaveLength(20000 + 17)
   })
 })

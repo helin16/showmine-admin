@@ -103,7 +103,7 @@ describe('WebsiteSettingsPage', () => {
     fireEvent.click(saveBtn())
 
     expect(WebsiteService.update).toHaveBeenCalledWith({
-      seo: { title: 'Acme Bakery', description: 'Bread', imageAssetId: null },
+      seo: { title: 'Acme Bakery', description: 'Bread', imageAssetId: null, siteName: '', faviconAssetId: null },
       customDomain: 'www.acme.com',
       updatedAt: 'w-time',
     })
@@ -164,8 +164,48 @@ describe('WebsiteSettingsPage', () => {
     vi.mocked(WebsiteService.update).mockResolvedValue(website() as never)
     fireEvent.click(saveBtn())
     expect(WebsiteService.update).toHaveBeenCalledWith(
-      expect.objectContaining({ seo: { title: 'Acme', description: '', imageAssetId: null } }),
+      expect.objectContaining({
+        seo: { title: 'Acme', description: '', imageAssetId: null, siteName: '', faviconAssetId: null },
+      }),
     )
+  })
+
+  // SMN-100: the site's name in page titles and its icon.
+  test('sets the site name and chooses and removes the icon', async () => {
+    vi.mocked(WebsiteService.getImages).mockResolvedValue({
+      data: [
+        { id: 'img-1', url: 'https://cdn.test/1.png', fileName: 'one.png' },
+        { id: 'ico-1', url: 'https://cdn.test/i.png', fileName: 'icon.png' },
+      ],
+    } as never)
+    await loaded({ seo: { title: 'Acme', imageAssetId: 'img-1', siteName: 'Acme Bread', faviconAssetId: 'ico-1' } })
+    expect(WebsiteService.getImages).toHaveBeenCalledWith(1, ['img-1', 'ico-1'])
+    const icon = screen.getByRole('group', { name: 'Site icon (browser tab)' })
+    expect(await within(icon).findByRole('img', { name: 'icon.png' })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('group', { name: 'Sharing image' })).getByRole('img', { name: 'one.png' }),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Site name in page titles')).toHaveAttribute('maxLength', '80')
+
+    type('Site name in page titles', 'Acme - Fresh Bread')
+    fireEvent.click(within(icon).getByRole('button', { name: 'Change image' }))
+    fireEvent.click(screen.getByRole('button', { name: 'pick (one)' }))
+    expect(within(icon).getByRole('img', { name: 'two.png' })).toBeInTheDocument()
+    vi.mocked(WebsiteService.update).mockResolvedValue(website() as never)
+    fireEvent.click(saveBtn())
+    expect(WebsiteService.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        seo: {
+          title: 'Acme',
+          description: '',
+          imageAssetId: 'img-1',
+          siteName: 'Acme - Fresh Bread',
+          faviconAssetId: 'img-2',
+        },
+      }),
+    )
+    fireEvent.click(within(icon).getByRole('button', { name: 'Remove image' }))
+    expect(within(icon).getByText('No image')).toBeInTheDocument()
   })
 
   test('a missing sharing image is marked', async () => {
