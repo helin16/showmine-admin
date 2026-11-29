@@ -72,9 +72,11 @@ import {
   ColumnWidthOutlined,
   ColumnHeightOutlined,
   IdcardOutlined,
+  FontSizeOutlined,
 } from '@ant-design/icons'
 
 const Icons = {
+  FontSizeOutlined,
   ColumnWidthOutlined,
   ColumnHeightOutlined,
   IdcardOutlined,

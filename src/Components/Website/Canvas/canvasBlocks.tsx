@@ -439,6 +439,29 @@ const SpaceBlock = ({ section }: iBlock) => {
   )
 }
 
+// A title and a line under it (reader sections/index.tsx Heading, SMN-101): the Reader's classes and size variable.
+export const getHeadingSize = (section: IWebsiteSection) => {
+  const fontSize = section.size === 'custom' ? intIn(section.fontSize, 12, 96) : undefined
+  if (fontSize !== undefined) return { size: 'custom', fontSize }
+  return { size: ['small', 'medium', 'large'].includes(`${section.size}`) ? `${section.size}` : 'medium' }
+}
+const HeadingBlock = ({ section }: iBlock) => {
+  const { size, fontSize } = getHeadingSize(section)
+  const align = (section.style as { align?: unknown } | undefined)?.align
+  const centred = ['left', 'right'].includes(`${align}`) ? '' : ' site-heading-centred'
+  const { className, style } = bp(
+    section,
+    `site-heading site-heading-${size}${centred}`,
+    fontSize !== undefined ? ({ '--heading-size': `${fontSize}px` } as React.CSSProperties) : undefined,
+  )
+  return (
+    <section className={className} style={style}>
+      <h2 className={'site-heading-title'}>{`${section.title ?? ''}`}</h2>
+      {section.text ? <p className={'site-heading-text'}>{`${section.text}`}</p> : null}
+    </section>
+  )
+}
+
 // A row (reader sections/index.tsx Row, SMN-96): its blocks drawn through the same map, so a row can hold a row.
 // Values outside the lists fall back to the defaults, as the Reader's. A block inside is picked by clicking it.
 const pick = (value: unknown, allowed: readonly string[], fallback: string) =>
@@ -614,4 +637,5 @@ export const BLOCKS: { [type: string]: (props: iBlock) => React.ReactElement | n
   buttons: ButtonsBlock,
   tile: Tile,
   space: SpaceBlock,
+  heading: HeadingBlock,
 }

@@ -18,6 +18,7 @@ import {
   IWebsiteSection,
   MAX_ROW_BLOCKS,
   ROW_OPTIONS,
+  HEADING_CUSTOM_RANGE,
   SPACE_CUSTOM_RANGE,
 } from '../../Types/Website/IWebsite'
 
@@ -40,6 +41,7 @@ export const ADDABLE_SECTION_TYPES = [
   'buttons',
   'tile',
   'space',
+  'heading',
 ]
 export const MAX_GALLERY_IMAGES = 24
 export const MAX_CARDS = 12
@@ -106,6 +108,8 @@ export const newSection = (type: string): IWebsiteSection => {
     case 'tile':
     case 'space':
       return { id, type }
+    case 'heading':
+      return { id, type, title: '' }
     default:
       return { id, type: 'articles', count: 3 }
   }
@@ -717,6 +721,51 @@ const TypeEditor = ({
         </Space>
       )
     }
+    // A title and a line under it (SMN-101): small, medium (absent), large or a custom font size.
+    case 'heading': {
+      const size = ['small', 'large', 'custom'].includes(`${section.size}`) ? `${section.size}` : 'medium'
+      const [min, max] = HEADING_CUSTOM_RANGE
+      const fontSize = typeof section.fontSize === 'number' ? section.fontSize : undefined
+      return (
+        <Space orientation={'vertical'} style={{ width: '100%' }}>
+          {field('title', translate('website-heading-title'), text('title', 120))}
+          {field('text', translate('website-heading-text'), text('text', 300, true))}
+          <div>
+            <div id={fieldId('size')}>{translate('website-heading-size')}</div>
+            <Radio.Group
+              name={fieldId('size')}
+              aria-labelledby={fieldId('size')}
+              value={size}
+              // The default is left out, as the other blocks leave out theirs.
+              onChange={(e) => set('size', e.target.value === 'medium' ? undefined : e.target.value)}
+            >
+              {['small', 'medium', 'large', 'custom'].map((value) => (
+                <Radio key={value} value={value}>
+                  {translate(`website-opt-${value}`)}
+                </Radio>
+              ))}
+            </Radio.Group>
+          </div>
+          {size === 'custom'
+            ? field(
+                'fontSize',
+                translate('website-heading-font-size', { min, max }),
+                <InputNumber
+                  id={fieldId('fontSize')}
+                  min={min}
+                  max={max}
+                  precision={0}
+                  value={fontSize}
+                  onChange={(value) => set('fontSize', value ?? undefined)}
+                  onBlur={() =>
+                    fontSize !== undefined && set('fontSize', Math.min(max, Math.max(min, Math.round(fontSize))))
+                  }
+                />,
+              )
+            : null}
+        </Space>
+      )
+    }
     // A row (spec 010): its options, and its blocks listed as the page lists its own.
     case 'row': {
       const blocks = getBlocks(section)
@@ -1115,6 +1164,17 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
       errors.height = translate('website-space-height-range', {
         min: SPACE_CUSTOM_RANGE[0],
         max: SPACE_CUSTOM_RANGE[1],
+      })
+    }
+  }
+  if (section.type === 'heading') {
+    if (!`${section.title ?? ''}`.trim()) errors.title = translate('website-section-required')
+    if (section.size === 'custom' && typeof section.fontSize !== 'number') {
+      errors.fontSize = translate('website-heading-font-size-required')
+    } else if (typeof section.fontSize === 'number' && !isWhole(section.fontSize, HEADING_CUSTOM_RANGE)) {
+      errors.fontSize = translate('website-space-height-range', {
+        min: HEADING_CUSTOM_RANGE[0],
+        max: HEADING_CUSTOM_RANGE[1],
       })
     }
   }

@@ -152,6 +152,8 @@ export const BLOCK_STYLE_RANGES = {
 } as const
 // The Space block's height in px for a custom size (SMN-98).
 export const SPACE_CUSTOM_RANGE = [1, 400] as const
+// The Header block's font size in px for a custom size (SMN-101).
+export const HEADING_CUSTOM_RANGE = [12, 96] as const
 
 // A page of the draft, as GET /website/pages and POST /website/initialise give it.
 export type IWebsitePage = IBaseModel & {
