@@ -569,7 +569,9 @@ const Row = (props: iBlock) => {
 
 // The Reader lists the latest articles when the page is shown; the canvas says where they go.
 const Articles = ({ section }: iBlock) => (
-  <section {...bp(section, `site-articles${section.layout === 'featured' ? ' featured' : ''}`)}>
+  <section
+    {...bp(section, `site-articles${['featured', 'list'].includes(`${section.layout}`) ? ` ${section.layout}` : ''}`)}
+  >
     <p>{translate('website-canvas-articles', { count: Number(section.count) || 3 })}</p>
   </section>
 )

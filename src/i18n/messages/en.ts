@@ -644,6 +644,7 @@ const LanguageEN = {
     'website-articles-layout': 'Layout',
     'website-articles-layout-grid': 'Grid',
     'website-articles-layout-featured': 'Featured',
+    'website-articles-layout-list': 'List (with excerpts)',
     'website-map-china-url': 'Map link for China (optional, https, e.g. Amap): shown in WeChat and in China',
     'website-section-article-count': 'Number of articles (3 to 12)',
     'website-section-tag': 'Only articles with this tag (optional)',

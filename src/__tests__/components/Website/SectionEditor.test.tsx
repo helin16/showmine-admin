@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import SectionEditor, {
   ADDABLE_SECTION_TYPES,
@@ -9,6 +9,7 @@ import SectionEditor, {
   newSection,
 } from '../../../Components/Website/SectionEditors'
 import { renderWithProviders } from '../../testUtils'
+import { BLOCKS } from '../../../Components/Website/Canvas/canvasBlocks'
 
 // The section editors (specs/001-website-builder, US2, T026).
 let pickResult: object[] = []
@@ -886,6 +887,20 @@ describe('page layout choices (spec 009)', () => {
     const onChange = renderEditor({ type: 'articles' })
     fireEvent.click(screen.getByRole('radio', { name: 'Featured' }))
     expect(onChange).toHaveBeenLastCalledWith({ id: 's1', type: 'articles', layout: 'featured' })
+  })
+
+  // SMN-104.
+  test('articles: the list layout is saved and shown as chosen; the canvas draws its class', () => {
+    const onChange = renderEditor({ type: 'articles' })
+    fireEvent.click(screen.getByRole('radio', { name: 'List (with excerpts)' }))
+    expect(onChange).toHaveBeenLastCalledWith({ id: 's1', type: 'articles', layout: 'list' })
+    cleanup()
+    renderEditor({ type: 'articles', layout: 'list' })
+    expect(screen.getByRole('radio', { name: 'List (with excerpts)' })).toBeChecked()
+    cleanup()
+    const Articles = BLOCKS.articles
+    const { container } = render(<Articles section={{ id: 'a', type: 'articles', layout: 'list' }} images={{}} />)
+    expect(container.querySelector('section')).toHaveClass('site-articles', 'list')
   })
 
   test('articles: grid removes the layout', () => {

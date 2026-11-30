@@ -953,11 +953,13 @@ const TypeEditor = ({
             <div id={fieldId('layout')}>{translate('website-articles-layout')}</div>
             <Radio.Group
               aria-labelledby={fieldId('layout')}
-              value={section.layout === 'featured' ? 'featured' : 'grid'}
-              onChange={(e) => set('layout', e.target.value === 'featured' ? 'featured' : undefined)}
+              value={['featured', 'list'].includes(`${section.layout}`) ? section.layout : 'grid'}
+              // Grid is the default, left out; list (SMN-104) as the original blog page.
+              onChange={(e) => set('layout', e.target.value === 'grid' ? undefined : e.target.value)}
             >
               <Radio value={'grid'}>{translate('website-articles-layout-grid')}</Radio>
               <Radio value={'featured'}>{translate('website-articles-layout-featured')}</Radio>
+              <Radio value={'list'}>{translate('website-articles-layout-list')}</Radio>
             </Radio.Group>
           </div>
         </Space>

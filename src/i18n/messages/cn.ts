@@ -635,6 +635,7 @@ const LanguageCN = {
     'website-articles-layout': '版式',
     'website-articles-layout-grid': '网格',
     'website-articles-layout-featured': '精选',
+    'website-articles-layout-list': '列表（带摘要）',
     'website-map-china-url': '国内地图链接（可选，https，如高德）：在微信里和国内打开时显示',
     'website-section-article-count': '文章数量（3 到 12）',
     'website-section-tag': '只显示带这个标签的文章（可选）',
