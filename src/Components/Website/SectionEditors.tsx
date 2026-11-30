@@ -1073,22 +1073,32 @@ const FitImage = ({
   // The latest block, for a size that arrives after other edits.
   const latest = useRef(section)
   latest.current = section
+  // The picture the saved size was read from; another one, or none that loads, drops it (review: a banner kept the
+  // old picture's proportions until the new one loaded, or for good when it did not).
+  const measured = useRef(url)
   useEffect(() => {
     if (section.fitImage !== true || !url) return
     let isCurrent = true
+    const drop = () => {
+      const now = latest.current
+      if (now.imageWidth === undefined && now.imageHeight === undefined) return
+      const next = { ...now }
+      delete next.imageWidth
+      delete next.imageHeight
+      latest.current = next
+      onChange(next)
+    }
+    if (measured.current !== url) drop()
     const picture = new Image()
     picture.onload = () => {
       const { naturalWidth: imageWidth, naturalHeight: imageHeight } = picture
       const now = latest.current
-      if (
-        isCurrent &&
-        imageWidth &&
-        imageHeight &&
-        (now.imageWidth !== imageWidth || now.imageHeight !== imageHeight)
-      ) {
+      if (!isCurrent || !imageWidth || !imageHeight) return
+      measured.current = url
+      if (now.imageWidth !== imageWidth || now.imageHeight !== imageHeight)
         onChange({ ...now, imageWidth, imageHeight })
-      }
     }
+    picture.onerror = () => isCurrent && drop()
     picture.src = url
     return () => {
       isCurrent = false

@@ -10,6 +10,7 @@ import WebsiteService from '../../../Services/WebsiteService'
 import translate from '../../../i18n/translate'
 import { BLOCKS, Footer, getBlockStyle, getCanvasBlockCss, getCanvasCss, getThemeStyle, iImages } from './canvasBlocks'
 import getRows from './getRows'
+import { setCanvasDevice, useCanvasDevice } from './canvasDevice'
 
 // The page as the website shows it (specs/004-website-visual-editor, US2): the Reader's /website.css, the theme, the
 // menu and the blocks, at three widths. Laid out as the MConnect form designer (mgg-ui DesignTab, SMN-85): a bar with
@@ -267,7 +268,11 @@ const SiteCanvas = ({
   onSelectPart,
 }: iSiteCanvas) => {
   const [css, setCss] = useState<string | null>(null)
-  const [width, setWidth] = useState<keyof typeof WIDTHS>('desktop')
+  // Shared with the Style part's device tabs (SMN-102); a canvas opens on desktop.
+  const device = useCanvasDevice()
+  const width: keyof typeof WIDTHS = device === 'mobile' ? 'phone' : device
+  const setWidth = (key: keyof typeof WIDTHS) => setCanvasDevice(key === 'phone' ? 'mobile' : key)
+  useEffect(() => setCanvasDevice('desktop'), [])
   const [stylesFailed, setStylesFailed] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)

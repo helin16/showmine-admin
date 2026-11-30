@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Checkbox, Radio } from 'antd'
 import Button from '../Form/Button'
 import Space from '../Form/Space'
@@ -10,6 +10,7 @@ import {
   IWebsiteSection,
   STYLE_DEVICES,
 } from '../../Types/Website/IWebsite'
+import { setCanvasDevice, useCanvasDevice } from './Canvas/canvasDevice'
 
 // The "Style" part at the end of every block's editor (SMN-97), as mgg-ui's ComponentStyleFields: set choices only.
 // Every key is optional; Clear / Default / an empty number removes it, and an empty style is removed from the block.
@@ -47,7 +48,9 @@ type iStyleFields = {
 const isObject = (value: unknown): value is iStyle => !!value && typeof value === 'object' && !Array.isArray(value)
 
 const StyleFields = ({ section, onChange, errors = {} }: iStyleFields) => {
-  const [device, setDevice] = useState<iDevice>('desktop')
+  // The tab follows the canvas width buttons, and moves them (SMN-102).
+  const device: iDevice = useCanvasDevice()
+  const setDevice = setCanvasDevice
   const style: iStyle = isObject(section.style) ? section.style : {}
   const isDevice = device !== 'desktop'
   const values: iStyle = isDevice ? (isObject(style[device]) ? (style[device] as iStyle) : {}) : style
@@ -71,14 +74,32 @@ const StyleFields = ({ section, onChange, errors = {} }: iStyleFields) => {
       </div>
     ) : null
   const unset = translate(isDevice ? 'website-style-inherit' : 'website-style-default')
-  const hasProblem = Object.keys(errors).some((key) => key.startsWith('style.'))
+  const problems = Object.keys(errors).filter((key) => key.startsWith('style.'))
+  const hasProblem = problems.length > 0
+  // Open while it has a problem, and on the device that has it when the shown one has none (review); otherwise opened
+  // and closed by the user, and not closed again when a save clears the problems.
+  const [isOpen, setIsOpen] = useState(hasProblem)
+  useEffect(() => {
+    if (!hasProblem) return
+    setIsOpen(true)
+    const prefix = device === 'desktop' ? /^style\.[^.]+$/ : new RegExp(`^style\\.${device}\\.`)
+    if (!problems.some((key) => prefix.test(key))) {
+      const other = STYLE_DEVICES.find((d) => problems.some((key) => key.startsWith(`style.${d}.`)))
+      setDevice(other ?? 'desktop')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [problems.join()])
   const numbers: readonly (readonly [string, string, string])[] = [
     ...NUMBERS,
     // A Header's title size per device (its own size field is the desktop one).
     ...(isDevice && section.type === 'heading' ? [['fontSize', 'website-style-font-size', 'px'] as const] : []),
   ]
   return (
-    <details className={'website-section-field website-section-part'} open={hasProblem || undefined}>
+    <details
+      className={'website-section-field website-section-part'}
+      open={isOpen}
+      onToggle={(e) => setIsOpen((e.currentTarget as HTMLDetailsElement).open)}
+    >
       <summary>
         <strong>{translate('website-style')}</strong>
       </summary>
@@ -95,7 +116,9 @@ const StyleFields = ({ section, onChange, errors = {} }: iStyleFields) => {
               <Radio key={value} value={value}>
                 {translate(`website-style-device-${value}`)}
                 {/* A device with values of its own is marked. */}
-                {value !== 'desktop' && isObject(style[value]) ? ' •' : ''}
+                {value !== 'desktop' && isObject(style[value]) && Object.keys(style[value] as iStyle).length > 0
+                  ? ' •'
+                  : ''}
               </Radio>
             ))}
           </Radio.Group>
