@@ -272,6 +272,23 @@ describe('canvas rules', () => {
 })
 
 describe('review fixes', () => {
+  test('a problem that comes after opening the editor (a save refused) opens the closed part', () => {
+    const Harness = () => {
+      const [errors, setErrors] = React.useState<{ [key: string]: string }>({})
+      return (
+        <>
+          <button onClick={() => setErrors({ 'style.padding': 'Bad' })}>refused</button>
+          <SectionEditor section={{ id: 's1', type: 'text', html: '' } as never} onChange={vi.fn()} errors={errors} />
+        </>
+      )
+    }
+    const { container } = renderWithProviders(<Harness />)
+    const part = container.querySelector('details.website-section-part') as HTMLDetailsElement
+    expect(part.open).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'refused' }))
+    expect(part.open).toBe(true)
+  })
+
   test('the device tab follows the shared device, and moves it', () => {
     renderEditor({ type: 'text', html: '' })
     act(() => setCanvasDevice('mobile'))
