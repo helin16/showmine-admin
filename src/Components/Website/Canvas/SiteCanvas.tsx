@@ -11,6 +11,7 @@ import translate from '../../../i18n/translate'
 import { BLOCKS, Footer, getBlockStyle, getCanvasBlockCss, getCanvasCss, getThemeStyle, iImages } from './canvasBlocks'
 import getRows from './getRows'
 import { setCanvasDevice, useCanvasDevice } from './canvasDevice'
+import { endDrag, getDrag, iDrag, iDropTarget, startDrag } from './canvasDrag'
 
 // The page as the website shows it (specs/004-website-visual-editor, US2): the Reader's /website.css, the theme, the
 // menu and the blocks, at three widths. Laid out as the MConnect form designer (mgg-ui DesignTab, SMN-85): a bar with
@@ -171,6 +172,31 @@ const Canvas = styled.div`
   .canvas-hidden-here {
     opacity: 0.4;
   }
+  /* SMN-103: the insertion line where a dragged block would go. */
+  [data-drop='before'] {
+    box-shadow: 0 -4px 0 #1677ff;
+  }
+  [data-drop='after'] {
+    box-shadow: 0 4px 0 #1677ff;
+  }
+  [data-drop='left'] {
+    box-shadow: -4px 0 0 #1677ff;
+  }
+  [data-drop='right'] {
+    box-shadow: 4px 0 0 #1677ff;
+  }
+  [data-drop='inside'] {
+    outline: 2px dashed #1677ff;
+  }
+  [draggable='true'] {
+    cursor: grab;
+  }
+  .canvas-drop-empty {
+    padding: 32px;
+    text-align: center;
+    color: #8c8c8c;
+    border: 1px dashed #d9d9d9;
+  }
   .canvas-item {
     position: relative;
     margin: 24px 0;
@@ -246,6 +272,9 @@ type iSiteCanvas = {
   // The Layout page: the header and footer are picked.
   selectedPart?: iCanvasPart
   onSelectPart?: (part: iCanvasPart) => void
+  // SMN-103: drag and drop. Without onDrop nothing is draggable; canDrop says whether a place takes the drag.
+  onDrop?: (drag: iDrag, target: iDropTarget) => void
+  canDrop?: (drag: iDrag, target: iDropTarget) => boolean
 }
 
 const SiteCanvas = ({
@@ -266,7 +295,53 @@ const SiteCanvas = ({
   fixedBlocks = [],
   selectedPart,
   onSelectPart,
+  onDrop,
+  canDrop = () => true,
 }: iSiteCanvas) => {
+  const canDrag = !!onDrop
+  // Where the drag over the canvas would drop, and the element marked with the insertion line.
+  const dropAt = useRef<iDropTarget | undefined>(undefined)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const clearMark = () =>
+    pageRef.current?.querySelectorAll('[data-drop]').forEach((el) => el.removeAttribute('data-drop'))
+  const onDragOver = (e: React.DragEvent) => {
+    const drag = getDrag()
+    if (!drag || !onDrop) return
+    const el = (e.target as HTMLElement).closest('[data-drop-index], [data-drop-empty]') as HTMLElement | null
+    clearMark()
+    dropAt.current = undefined
+    if (!el || !pageRef.current?.contains(el)) return
+    const parentId = el.dataset.dropParent || undefined
+    let target: iDropTarget
+    let mark: string
+    if (el.dataset.dropEmpty !== undefined) {
+      target = { parentId, index: 0, anchor: parentId ? undefined : 0 }
+      mark = 'inside'
+    } else {
+      const index = Number(el.dataset.dropIndex)
+      const rect = el.getBoundingClientRect()
+      // In a row laid out across, before or after is left or right.
+      const across =
+        !!parentId && el.parentElement ? getComputedStyle(el.parentElement).flexDirection.startsWith('row') : false
+      const after = across ? e.clientX > rect.left + rect.width / 2 : e.clientY > rect.top + rect.height / 2
+      target = { parentId, index: index + (after ? 1 : 0), anchor: parentId ? undefined : index }
+      mark = across ? (after ? 'right' : 'left') : after ? 'after' : 'before'
+    }
+    if (!canDrop(drag, target)) return
+    e.preventDefault()
+    if (e.dataTransfer) e.dataTransfer.dropEffect = drag.kind === 'new' ? 'copy' : 'move'
+    el.setAttribute('data-drop', mark)
+    dropAt.current = target
+  }
+  const onDropHere = (e: React.DragEvent) => {
+    const drag = getDrag()
+    const target = dropAt.current
+    e.preventDefault()
+    clearMark()
+    dropAt.current = undefined
+    endDrag()
+    if (drag && target && onDrop) onDrop(drag, target)
+  }
   const [css, setCss] = useState<string | null>(null)
   // Shared with the Style part's device tabs (SMN-102); a canvas opens on desktop.
   const device = useCanvasDevice()
@@ -445,7 +520,25 @@ const SiteCanvas = ({
                 )}
               </ul>
             </nav>
-            <div className={'site-page'}>
+            <div
+              className={'site-page'}
+              ref={pageRef}
+              onDragOver={canDrag ? onDragOver : undefined}
+              onDrop={canDrag ? onDropHere : undefined}
+              onDragLeave={
+                canDrag
+                  ? (e) => {
+                      if (!pageRef.current?.contains(e.relatedTarget as Node)) clearMark()
+                    }
+                  : undefined
+              }
+            >
+              {/* An empty page takes a dropped block. */}
+              {canDrag && sections.length === 0 ? (
+                <div className={'canvas-drop-empty'} data-drop-empty={''}>
+                  {translate('website-canvas-drop-here')}
+                </div>
+              ) : null}
               {getRows(sections).map((row) => {
                 const items = row.map((index) => {
                   const section = sections[index]
@@ -458,6 +551,25 @@ const SiteCanvas = ({
                       {index === row[1] ? null : getFixed(index)}
                       <div
                         data-testid={`canvas-item-${section.id}`}
+                        // SMN-103: dragged to another place in its list; the canvas reads where a drop goes from these.
+                        draggable={canDrag || undefined}
+                        data-drop-index={canDrag ? index : undefined}
+                        onDragStart={
+                          canDrag
+                            ? (e) => {
+                                e.dataTransfer?.setData('text/plain', section.id)
+                                startDrag({ kind: 'move', id: section.id })
+                              }
+                            : undefined
+                        }
+                        onDragEnd={
+                          canDrag
+                            ? () => {
+                                endDrag()
+                                clearMark()
+                              }
+                            : undefined
+                        }
                         // The block's own margin (spaceAbove, spaceBelow) replaces the frame's 24px, as in the Reader.
                         style={(() => {
                           const { style } = getBlockStyle(section)
@@ -528,6 +640,7 @@ const SiteCanvas = ({
                             selectedId={selectedId}
                             onSelect={onSelect}
                             problemIds={problemIds}
+                            canDrag={canDrag}
                           />
                         ) : null}
                       </div>

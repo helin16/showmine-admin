@@ -16,6 +16,7 @@ import {
 import { isLink } from '../SectionEditors'
 import translate from '../../../i18n/translate'
 import { getBlockClass, getBlockCss, getBlockRules } from './blockCss'
+import { endDrag, startDrag } from './canvasDrag'
 
 // The blocks as the Reader draws them (specs/004-website-visual-editor, research R2): markup and class names copied
 // from showmine-reader src/components/Website (sections/index.tsx, Nav.tsx, Site.tsx), styled by its /website.css.
@@ -30,6 +31,8 @@ type iBlock = {
   selectedId?: string
   onSelect?: (id: string) => void
   problemIds?: string[]
+  // SMN-103: blocks inside a row can be dragged to reorder them, and a row takes dropped blocks.
+  canDrag?: boolean
 }
 
 // The hosts the API keeps frames from (showmine-api HtmlSanitizer).
@@ -495,7 +498,7 @@ const HeadingBlock = ({ section }: iBlock) => {
 const pick = (value: unknown, allowed: readonly string[], fallback: string) =>
   allowed.includes(`${value}`) ? `${value}` : fallback
 const Row = (props: iBlock) => {
-  const { section, selectedId, onSelect, problemIds = [] } = props
+  const { section, selectedId, onSelect, problemIds = [], canDrag } = props
   const blocks = Array.isArray(section.blocks) ? (section.blocks as IWebsiteSection[]) : []
   const { width, padding, direction, justify, align, gap } = ROW_OPTIONS
   const hasBackground = /^#[0-9a-fA-F]{6}$/.test(`${section.background}`)
@@ -508,9 +511,12 @@ const Row = (props: iBlock) => {
       )}
     >
       <div
+        // An empty row takes a dropped block (SMN-103).
+        data-drop-empty={canDrag && blocks.length === 0 ? '' : undefined}
+        data-drop-parent={canDrag ? section.id : undefined}
         className={`site-flex-inner site-dir-${pick(section.direction, direction.values, direction.fallback)} site-justify-${pick(section.justify, justify.values, justify.fallback)} site-align-${pick(section.align, align.values, align.fallback)} site-gap-${pick(section.gap, gap.values, gap.fallback)}${section.wrap === false ? ' site-nowrap' : ''}`}
       >
-        {blocks.map((block) => {
+        {blocks.map((block, index) => {
           const Block = BLOCKS[block.type]
           if (!Block) return null
           const basis =
@@ -526,6 +532,21 @@ const Row = (props: iBlock) => {
               key={block.id}
               data-testid={onSelect ? `canvas-item-${block.id}` : undefined}
               className={`site-flex-item${basis}${canvasClasses}`}
+              // SMN-103: dragged within its row; the canvas reads where a drop goes from these.
+              draggable={canDrag || undefined}
+              data-drop-index={canDrag ? index : undefined}
+              data-drop-parent={canDrag ? section.id : undefined}
+              onDragStart={
+                canDrag
+                  ? (e) => {
+                      // The row's own drag would take over.
+                      e.stopPropagation()
+                      e.dataTransfer?.setData('text/plain', block.id)
+                      startDrag({ kind: 'move', id: block.id, parentId: section.id })
+                    }
+                  : undefined
+              }
+              onDragEnd={canDrag ? () => endDrag() : undefined}
               onClick={
                 onSelect
                   ? (e) => {

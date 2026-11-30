@@ -9,6 +9,7 @@ import { changeCompany } from '../../../Redux/reduxers/auth.slice'
 import { COMPANY_WEBSITE_PAGE_URL, COMPANY_WEBSITE_PAGES_URL } from '../../../UrlMap'
 import { renderWithProviders } from '../../testUtils'
 import { stubMatchMedia } from '../../components/Access/domHelpers'
+import { endDrag, startDrag } from '../../../Components/Website/Canvas/canvasDrag'
 
 // The page editor (specs/001-website-builder, US2, T026).
 vi.mock('../../../Services/WebsiteService', () => ({
@@ -917,5 +918,44 @@ describe('WebsitePageEditPage rows (spec 010)', () => {
         .getAllByRole('heading', { level: 1 })
         .map((h) => h.textContent),
     ).toStrictEqual(['Hello', 'Band', 'Everywhere'])
+  })
+})
+
+// SMN-103: drag and drop on the canvas.
+describe('WebsitePageEditPage drag and drop', () => {
+  const order = () =>
+    Array.from(document.querySelectorAll('[data-testid^="canvas-item-"]')).map((el) =>
+      el.getAttribute('data-testid')?.slice('canvas-item-'.length),
+    )
+  const at = (el: HTMLElement, name: 'dragover' | 'drop', y = 0) =>
+    fireEvent(el, new MouseEvent(name, { bubbles: true, cancelable: true, clientX: y, clientY: y }))
+  afterEach(() => endDrag())
+
+  test('a block from the palette goes where it is dropped, and is opened in the panel', async () => {
+    await loaded()
+    startDrag({ kind: 'new', type: 'heading' })
+    at(screen.getByTestId('canvas-item-t1'), 'dragover', -1)
+    at(screen.getByTestId('canvas-item-t1'), 'drop', -1)
+    const ids = order()
+    expect(ids).toHaveLength(3)
+    expect(ids[0]).toBe('h1')
+    expect(ids[2]).toBe('t1')
+    expect(screen.getByLabelText('Title')).toBeInTheDocument()
+  })
+
+  test('a page block dragged after another moves there, and saves in that order', async () => {
+    await loaded()
+    fireEvent.dragStart(screen.getByTestId('canvas-item-h1'))
+    at(screen.getByTestId('canvas-item-t1'), 'dragover', 10)
+    at(screen.getByTestId('canvas-item-t1'), 'drop', 10)
+    expect(order()).toStrictEqual(['t1', 'h1'])
+    vi.mocked(WebsiteService.updatePage).mockResolvedValue(page({ sections: [text, hero] }) as never)
+    fireEvent.click(saveBtn())
+    await waitFor(() => expect(WebsiteService.updatePage).toHaveBeenCalled())
+    expect(
+      (vi.mocked(WebsiteService.updatePage).mock.calls.at(-1)?.[1] as { sections: { id: string }[] }).sections.map(
+        (s) => s.id,
+      ),
+    ).toStrictEqual(['t1', 'h1'])
   })
 })

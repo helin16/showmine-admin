@@ -27,7 +27,10 @@ import {
   getPathName,
   getProblemIds,
   replaceBlock,
+  canDropBlock,
+  dropBlock,
 } from '../../Components/Website/sectionTree'
+import { iDrag, iDropTarget } from '../../Components/Website/Canvas/canvasDrag'
 import BlockPalette from '../../Components/Website/Canvas/BlockPalette'
 import styled from 'styled-components'
 import Dropdown from '../../Components/Form/Dropdown'
@@ -45,6 +48,7 @@ import IWebsite, {
   IWebsiteSeo,
   PAGE_SLUG_PATTERN,
   toSeo,
+  MAX_ROW_BLOCKS,
 } from '../../Types/Website/IWebsite'
 import { COMPANY_WEBSITE_PAGES_URL } from '../../UrlMap'
 
@@ -268,6 +272,20 @@ const WebsitePageEditPage = () => {
         number: index + by + 1,
       }),
     }))
+  }
+
+  // SMN-103: a block dropped on the canvas. A new one is put there and selected; a moved one goes there in its list
+  // (problems are kept by position, so they are cleared, as after a move with the buttons).
+  const dropSection = (drag: iDrag, target: iDropTarget) => {
+    const sections = state.draft?.sections || []
+    if (drag.kind === 'new') {
+      const block = newSection(drag.type)
+      setSections(dropBlock(sections, { block }, target))
+      select(block.id)
+      return
+    }
+    setSections(dropBlock(sections, { id: drag.id }, target))
+    setState((s) => ({ ...s, errors: {} }))
   }
 
   // Saves the draft. Resolves with whether it was saved, so Preview can wait for it.
@@ -684,6 +702,8 @@ const WebsitePageEditPage = () => {
               onPreview={preview}
               canPreview={!state.saving && !state.isStale}
               onMove={moveSection}
+              onDrop={dropSection}
+              canDrop={(drag, target) => canDropBlock(draft.sections, drag, target, MAX_SECTIONS, MAX_ROW_BLOCKS)}
               // The panel then asks for a block to be selected.
               onRemove={(index) => {
                 setSections(draft.sections.filter((_, i) => i !== index))

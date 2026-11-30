@@ -23,7 +23,10 @@ import {
   getPathName,
   getProblemIds,
   replaceBlock,
+  canDropBlock,
+  dropBlock,
 } from '../../Components/Website/sectionTree'
+import { iDrag, iDropTarget } from '../../Components/Website/Canvas/canvasDrag'
 import SidePanel from '../../Components/Website/SidePanel'
 import { Radio } from 'antd'
 import Icons from '../../Components/Icons'
@@ -44,6 +47,7 @@ import IWebsite, {
   IWebsiteSection,
   IWebsiteTheme,
   LAYOUT_LIMITS,
+  MAX_ROW_BLOCKS,
 } from '../../Types/Website/IWebsite'
 import WebsiteService from '../../Services/WebsiteService'
 import Utils from '../../Services/Utils'
@@ -230,6 +234,32 @@ const WebsiteLayoutPage = () => {
     const [section] = moved.splice(index, 1)
     moved.splice(index + by, 0, section)
     setShared(moved, split)
+  }
+  // SMN-103: a block dropped on the canvas. In a row, as on a page; at the top, above or below the sample page by the
+  // block the line was next to, the split moving with it.
+  const dropOnCanvas = (drag: iDrag, target: iDropTarget) => {
+    if (!state.draft) return
+    const { shared, split } = getShared(state.draft.layout)
+    const block = drag.kind === 'new' ? newSection(drag.type) : undefined
+    if (target.parentId) {
+      setShared(dropBlock(shared, block ? { block } : { id: (drag as { id: string }).id }, target), split)
+    } else {
+      const above = (target.anchor ?? target.index) < split
+      const tagged = shared.map((section, i) => ({ section, above: i < split }))
+      if (block) {
+        tagged.splice(target.index, 0, { section: block, above })
+      } else {
+        const from = tagged.findIndex((t) => t.section.id === (drag as { id: string }).id)
+        if (from < 0) return
+        const [moved] = tagged.splice(from, 1)
+        tagged.splice(from < target.index ? target.index - 1 : target.index, 0, { ...moved, above })
+      }
+      setShared(
+        tagged.map((t) => t.section),
+        tagged.filter((t) => t.above).length,
+      )
+    }
+    if (block) select(block.id)
   }
   const removeBlock = (index: number) => {
     if (!state.draft) return
@@ -458,6 +488,8 @@ const WebsiteLayoutPage = () => {
               }}
               onSelect={select}
               onMove={moveBlock}
+              onDrop={dropOnCanvas}
+              canDrop={(drag, target) => canDropBlock(shared, drag, target, LAYOUT_LIMITS.shared, MAX_ROW_BLOCKS)}
               canMove={(index, by) =>
                 (by === -1 && index === split) ||
                 (by === 1 && index === split - 1) ||

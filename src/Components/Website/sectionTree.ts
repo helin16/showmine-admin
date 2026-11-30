@@ -69,3 +69,58 @@ export const getFirstProblemId = (sections: IWebsiteSection[], errors: iErrors, 
     id = inner.id
   }
 }
+
+// SMN-103, drag and drop. The list a block sits in: the top list, or the blocks of the row `parentId`.
+const getList = (sections: IWebsiteSection[], parentId?: string): IWebsiteSection[] | undefined => {
+  if (!parentId) return sections
+  const path = findPath(sections, parentId)
+  return path ? getBlocks(getAtPath(sections, path)) : undefined
+}
+// The sections with the list at `parentId` (or the top list) changed.
+const withList = (
+  sections: IWebsiteSection[],
+  parentId: string | undefined,
+  change: (list: IWebsiteSection[]) => IWebsiteSection[],
+): IWebsiteSection[] => {
+  if (!parentId) return change(sections)
+  const path = findPath(sections, parentId)
+  if (!path) return sections
+  const row = getAtPath(sections, path)
+  return replaceBlock(sections, { ...row, blocks: change(getBlocks(row)) })
+}
+
+type iDrop = { kind: 'new'; type: string } | { kind: 'move'; id: string; parentId?: string }
+// Whether a drop is allowed: a move stays in its own list (moving across levels is not offered); a new block needs room
+// on the page (`max`, nested blocks counted) and in the row (`maxRow`), and a row goes two deep at most.
+export const canDropBlock = (
+  sections: IWebsiteSection[],
+  drag: iDrop,
+  target: { parentId?: string; index: number },
+  max: number,
+  maxRow: number,
+) => {
+  const list = getList(sections, target.parentId)
+  if (!list || target.index < 0 || target.index > list.length) return false
+  if (drag.kind === 'move') return drag.parentId === target.parentId && list.some((s) => s.id === drag.id)
+  if (countBlocks(sections) >= max) return false
+  if (!target.parentId) return true
+  if (list.length >= maxRow) return false
+  return !(drag.type === 'row' && (findPath(sections, target.parentId) || []).length >= 2)
+}
+
+// The sections after the drop: `block` put at the place, or the block `id` moved there within its list.
+export const dropBlock = (
+  sections: IWebsiteSection[],
+  drop: { block: IWebsiteSection } | { id: string },
+  target: { parentId?: string; index: number },
+): IWebsiteSection[] =>
+  withList(sections, target.parentId, (list) => {
+    if ('block' in drop) return [...list.slice(0, target.index), drop.block, ...list.slice(target.index)]
+    const from = list.findIndex((s) => s.id === drop.id)
+    if (from < 0) return list
+    const to = from < target.index ? target.index - 1 : target.index
+    const moved = [...list]
+    const [block] = moved.splice(from, 1)
+    moved.splice(to, 0, block)
+    return moved
+  })

@@ -6,6 +6,7 @@ import WebsiteService from '../../../Services/WebsiteService'
 import message from '../../../Components/Form/message'
 import { renderWithProviders } from '../../testUtils'
 import { stubMatchMedia } from '../../components/Access/domHelpers'
+import { startDrag } from '../../../Components/Website/Canvas/canvasDrag'
 
 // The Layout page (specs/004-website-visual-editor, US4, slice 4a, T016).
 vi.mock('../../../Services/WebsiteService', () => ({
@@ -521,6 +522,33 @@ describe('WebsiteLayoutPage', () => {
       await waitFor(() => expect(WebsiteService.update).toHaveBeenCalled())
       expect(sentLayout().sharedAbove).toStrictEqual([shared('b', 'Band')])
       expect(sentLayout().sharedBelow).toStrictEqual([shared('a', 'Top')])
+    })
+
+    // SMN-103: dragged past the sample page, a block changes sides; a new one goes where it is dropped.
+    test('dragging and dropping moves a block past the sample page, and adds a new one above it', async () => {
+      vi.mocked(WebsiteService.update).mockResolvedValue(website() as never)
+      await loaded({ layout: { sharedAbove: [shared('a', 'Top')], sharedBelow: [shared('b', 'Band')] } })
+      const at = (el: HTMLElement, name: 'dragover' | 'drop', y = 0) =>
+        fireEvent(el, new MouseEvent(name, { bubbles: true, cancelable: true, clientX: y, clientY: y }))
+      // Top (above) dropped after Band (below): it goes below.
+      fireEvent.dragStart(screen.getByTestId('canvas-item-a'))
+      at(screen.getByTestId('canvas-item-b'), 'dragover', 10)
+      at(screen.getByTestId('canvas-item-b'), 'drop', 10)
+      expect(headings()).toStrictEqual(['Hello', 'Band', 'Top'])
+      // A new Hero dropped before Band, the first block below: it goes below, before Band.
+      startDrag({ kind: 'new', type: 'hero' })
+      at(screen.getByTestId('canvas-item-b'), 'dragover', -1)
+      at(screen.getByTestId('canvas-item-b'), 'drop', -1)
+      fireEvent.click(saveBtn())
+      await waitFor(() => expect(WebsiteService.update).toHaveBeenCalled())
+      expect(sentLayout().sharedAbove).toStrictEqual([])
+      expect(sentLayout().sharedBelow.map((b: { id: string; type: string }) => b.type)).toStrictEqual([
+        'hero',
+        'hero',
+        'hero',
+      ])
+      expect(sentLayout().sharedBelow[1]).toStrictEqual(shared('b', 'Band'))
+      expect(sentLayout().sharedBelow[2]).toStrictEqual(shared('a', 'Top'))
     })
 
     test('a lone block above can still go down, past the sample page', async () => {

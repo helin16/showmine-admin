@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import Icons from '../../Icons'
 import translate from '../../../i18n/translate'
 import { ADDABLE_SECTION_TYPES } from '../SectionEditors'
+import { endDrag, startDrag } from './canvasDrag'
 
 // The blocks to add, as square tiles with an icon and a name, as in the MConnect form designer's Content panel
 // (mgg-ui BlockPalette). The side panel (SidePanel) sets --block-tiles (3, 4 or 5 a row) and sizes itself to fit them.
@@ -65,7 +66,7 @@ const ICONS: { [type: string]: React.ComponentType } = {
 // `types`: the blocks offered; a row inside a row leaves Row out (rows go two deep at most).
 type iBlockPalette = { isFull: boolean; onAdd: (type: string) => void; types?: string[] }
 
-// Click a tile to add it after the selected block; dragging comes in slice 3.
+// Click a tile to add it, or drag it to a place on the canvas (SMN-103).
 const BlockPalette = ({ isFull, onAdd, types = ADDABLE_SECTION_TYPES }: iBlockPalette) => (
   <Grid role={'group'} aria-label={translate('website-section-add')}>
     {types.map((type) => {
@@ -79,6 +80,13 @@ const BlockPalette = ({ isFull, onAdd, types = ADDABLE_SECTION_TYPES }: iBlockPa
           aria-label={translate('website-section-add-named', { name })}
           disabled={isFull}
           onClick={() => onAdd(type)}
+          draggable={!isFull}
+          onDragStart={(e) => {
+            e.dataTransfer?.setData('text/plain', type)
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy'
+            startDrag({ kind: 'new', type })
+          }}
+          onDragEnd={() => endDrag()}
         >
           <Icon aria-hidden />
           <span>{name}</span>
