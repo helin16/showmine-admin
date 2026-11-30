@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Checkbox, Input, InputNumber, Radio } from 'antd'
 import Button from '../Form/Button'
 import RichTextEditor from '../Form/RichTextEditor'
@@ -13,6 +13,8 @@ import translate from '../../i18n/translate'
 import {
   BASES,
   BLOCK_STYLE_RANGES,
+  DEVICE_STYLE_RANGES,
+  STYLE_DEVICES,
   CLASS_NAME_MAX,
   CLASS_NAMES,
   IWebsiteSection,
@@ -309,6 +311,7 @@ const TypeEditor = ({
           {buttonFields}
           {flag('fullWidth', 'website-section-full-width')}
           {flag('darkText', 'website-section-dark-text')}
+          <FitImage section={section} onChange={onChange} url={images[`${section.imageAssetId}`]?.url} />
         </Space>
       )
     // Image beside text (specs/005-website-blocks, slice 88a).
@@ -1056,6 +1059,61 @@ const TypeEditor = ({
   }
 }
 
+// SMN-102: "show the whole picture" on a banner. The picture's size is read when the box is ticked and again whenever
+// the picture changes, so the site can keep the banner in its proportions; unticked, the size is dropped.
+const FitImage = ({
+  section,
+  onChange,
+  url,
+}: {
+  section: IWebsiteSection
+  onChange: (section: IWebsiteSection) => void
+  url?: string
+}) => {
+  // The latest block, for a size that arrives after other edits.
+  const latest = useRef(section)
+  latest.current = section
+  useEffect(() => {
+    if (section.fitImage !== true || !url) return
+    let isCurrent = true
+    const picture = new Image()
+    picture.onload = () => {
+      const { naturalWidth: imageWidth, naturalHeight: imageHeight } = picture
+      const now = latest.current
+      if (
+        isCurrent &&
+        imageWidth &&
+        imageHeight &&
+        (now.imageWidth !== imageWidth || now.imageHeight !== imageHeight)
+      ) {
+        onChange({ ...now, imageWidth, imageHeight })
+      }
+    }
+    picture.src = url
+    return () => {
+      isCurrent = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section.fitImage, url])
+  return (
+    <Checkbox
+      checked={section.fitImage === true}
+      disabled={!url && section.fitImage !== true}
+      onChange={(e) => {
+        const next: IWebsiteSection = { ...section, fitImage: true }
+        if (!e.target.checked) {
+          delete next.fitImage
+          delete next.imageWidth
+          delete next.imageHeight
+        }
+        onChange(next)
+      }}
+    >
+      {translate('website-section-fit-image')}
+    </Checkbox>
+  )
+}
+
 // Every block's editor, then the choices shared by all blocks: a pair in one row (spec 009, on the page only), the
 // width of a block inside a row (spec 010) and the pages a shared block shows on (SMN-95).
 const SectionEditor = (props: iSectionEditor) => {
@@ -1071,69 +1129,82 @@ const SectionEditor = (props: iSectionEditor) => {
     <Space orientation={'vertical'} style={{ width: '100%' }}>
       <TypeEditor {...props} onChange={onChange} />
       <StyleFields section={section} onChange={onChange} errors={errors} />
-      {parents === 0 && section.type !== 'row' ? (
-        <Checkbox
-          checked={section.sideBySide === true}
-          onChange={(e) => {
-            const next = { ...section, sideBySide: e.target.checked || undefined }
-            if (!e.target.checked) delete next.sideBySide
-            onChange(next)
-          }}
+      {/* SMN-102: the rest closed until opened, as the Style part; open by itself with a problem. */}
+      {(parents === 0 && section.type !== 'row') || parents > 0 || (pages && parents === 0) ? (
+        <details
+          className={'website-section-field website-section-part'}
+          open={errors.basis || errors.hiddenPageIds ? true : undefined}
         >
-          {translate('website-section-side-by-side')}
-        </Checkbox>
-      ) : parents > 0 ? (
-        <div>
-          <div id={`${section.id}-basis`}>{translate('website-block-basis')}</div>
-          <Radio.Group
-            name={`${section.id}-basis`}
-            aria-labelledby={`${section.id}-basis`}
-            value={BASES.includes(`${section.basis}`) ? section.basis : 'auto'}
-            onChange={(e) => {
-              const next = { ...section, basis: e.target.value }
-              if (e.target.value === 'auto') delete next.basis
-              onChange(next)
-            }}
-          >
-            {BASES.map((basis) => (
-              <Radio key={basis} value={basis}>
-                {basis === 'auto' || basis === 'full' ? translate(`website-opt-${basis}`) : basis}
-              </Radio>
-            ))}
-          </Radio.Group>
-          {errors.basis ? (
-            <div role={'alert'} className={'ant-form-item-explain-error'}>
-              {errors.basis}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      {pages && parents === 0 ? (
-        <div role={'group'} aria-label={translate('website-shared-show-on')}>
-          <div>{translate('website-shared-show-on')}</div>
-          <Space orientation={'vertical'}>
-            {pages.map((page) => (
+          <summary>
+            <strong>{translate('website-section-more')}</strong>
+          </summary>
+          <Space orientation={'vertical'} style={{ width: '100%' }}>
+            {parents === 0 && section.type !== 'row' ? (
               <Checkbox
-                key={page.id}
-                checked={!hidden.includes(page.id)}
+                checked={section.sideBySide === true}
                 onChange={(e) => {
-                  const next = { ...section }
-                  const ids = e.target.checked ? hidden.filter((id) => id !== page.id) : [...hidden, page.id]
-                  if (ids.length > 0) next.hiddenPageIds = ids
-                  else delete next.hiddenPageIds
+                  const next = { ...section, sideBySide: e.target.checked || undefined }
+                  if (!e.target.checked) delete next.sideBySide
                   onChange(next)
                 }}
               >
-                {page.title}
+                {translate('website-section-side-by-side')}
               </Checkbox>
-            ))}
+            ) : parents > 0 ? (
+              <div>
+                <div id={`${section.id}-basis`}>{translate('website-block-basis')}</div>
+                <Radio.Group
+                  name={`${section.id}-basis`}
+                  aria-labelledby={`${section.id}-basis`}
+                  value={BASES.includes(`${section.basis}`) ? section.basis : 'auto'}
+                  onChange={(e) => {
+                    const next = { ...section, basis: e.target.value }
+                    if (e.target.value === 'auto') delete next.basis
+                    onChange(next)
+                  }}
+                >
+                  {BASES.map((basis) => (
+                    <Radio key={basis} value={basis}>
+                      {basis === 'auto' || basis === 'full' ? translate(`website-opt-${basis}`) : basis}
+                    </Radio>
+                  ))}
+                </Radio.Group>
+                {errors.basis ? (
+                  <div role={'alert'} className={'ant-form-item-explain-error'}>
+                    {errors.basis}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {pages && parents === 0 ? (
+              <div role={'group'} aria-label={translate('website-shared-show-on')}>
+                <div>{translate('website-shared-show-on')}</div>
+                <Space orientation={'vertical'}>
+                  {pages.map((page) => (
+                    <Checkbox
+                      key={page.id}
+                      checked={!hidden.includes(page.id)}
+                      onChange={(e) => {
+                        const next = { ...section }
+                        const ids = e.target.checked ? hidden.filter((id) => id !== page.id) : [...hidden, page.id]
+                        if (ids.length > 0) next.hiddenPageIds = ids
+                        else delete next.hiddenPageIds
+                        onChange(next)
+                      }}
+                    >
+                      {page.title}
+                    </Checkbox>
+                  ))}
+                </Space>
+                {errors.hiddenPageIds ? (
+                  <div role={'alert'} className={'ant-form-item-explain-error'}>
+                    {errors.hiddenPageIds}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </Space>
-          {errors.hiddenPageIds ? (
-            <div role={'alert'} className={'ant-form-item-explain-error'}>
-              {errors.hiddenPageIds}
-            </div>
-          ) : null}
-        </div>
+        </details>
       ) : null}
     </Space>
   )
@@ -1180,10 +1251,27 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
   }
   const style = section.style as { [key: string]: unknown } | undefined
   if (style && typeof style === 'object') {
-    ;(Object.keys(BLOCK_STYLE_RANGES) as (keyof typeof BLOCK_STYLE_RANGES)[]).forEach((key) => {
-      const [min, max] = BLOCK_STYLE_RANGES[key]
-      if (style[key] !== undefined && !isWhole(style[key], [min, max])) {
-        errors[`style.${key}`] = translate('website-style-range', { min, max })
+    const checkRanges = (
+      values: { [key: string]: unknown },
+      ranges: { [key: string]: readonly [number, number] },
+      prefix: string,
+    ) =>
+      Object.entries(ranges).forEach(([key, [min, max]]) => {
+        if (values[key] !== undefined && !isWhole(values[key], [min, max])) {
+          errors[`${prefix}.${key}`] = translate('website-style-range', { min, max })
+        }
+      })
+    checkRanges(style, BLOCK_STYLE_RANGES, 'style')
+    // SMN-102: tablet and mobile values; a title size only on a Header.
+    STYLE_DEVICES.forEach((device) => {
+      const values = style[device]
+      if (values && typeof values === 'object' && !Array.isArray(values)) {
+        const { fontSize, ...ranges } = DEVICE_STYLE_RANGES
+        checkRanges(
+          values as { [key: string]: unknown },
+          section.type === 'heading' ? { ...ranges, fontSize } : ranges,
+          `style.${device}`,
+        )
       }
     })
     // SMN-99: class names as the API takes them.

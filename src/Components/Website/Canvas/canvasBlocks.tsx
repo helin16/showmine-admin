@@ -15,6 +15,7 @@ import {
 } from '../../../Types/Website/IWebsite'
 import { isLink } from '../SectionEditors'
 import translate from '../../../i18n/translate'
+import { getBlockClass, getBlockCss, getBlockRules } from './blockCss'
 
 // The blocks as the Reader draws them (specs/004-website-visual-editor, research R2): markup and class names copied
 // from showmine-reader src/components/Website (sections/index.tsx, Nav.tsx, Site.tsx), styled by its /website.css.
@@ -96,6 +97,9 @@ export const getBlockStyle = (section: IWebsiteSection) => {
     style.marginInline = 'auto'
     style.boxSizing = 'border-box'
   }
+  // Its per-device rules (SMN-102) name it by a class from its id, as the Reader.
+  if (getBlockRules(section))
+    className = className ? `${className} ${getBlockClass(section)}` : `${getBlockClass(section)}`
   // The site's own class names (SMN-99), for its custom CSS.
   if (typeof s.className === 'string' && s.className.length <= CLASS_NAME_MAX && CLASS_NAMES.test(s.className)) {
     className = className ? `${className} ${s.className}` : s.className
@@ -116,6 +120,14 @@ export const isBalanced = (css: string) => {
   }
   return depth === 0
 }
+
+// The blocks' per-device rules (SMN-102) for the canvas: as on the site, except that a block hidden on a device stays
+// faintly visible, so it can still be picked and shown again.
+export const getCanvasBlockCss = (sections: IWebsiteSection[]) =>
+  getBlockCss(sections).replace(
+    /display: none !important/g,
+    'opacity: 0.35 !important; outline: 1px dashed #8c8c8c !important',
+  )
 
 // The site's CSS (SMN-99) for the canvas: nested in .site-canvas, so a rule such as `p { … }` styles the canvas, not
 // the admin around it. Left out as the Reader leaves it out, and when its braces do not balance.
@@ -160,14 +172,23 @@ const Buttons = ({ section }: iBlock) => {
   )
 }
 
+// SMN-102: "show the whole picture", as the Reader's getHeroRatio.
+export const getHeroRatio = (section: IWebsiteSection, imageUrl?: string) => {
+  const width = intIn(section.imageWidth, 1, 20000)
+  const height = intIn(section.imageHeight, 1, 20000)
+  return section.fitImage === true && imageUrl && width && height ? `${width} / ${height}` : undefined
+}
 const Hero = ({ section, images }: iBlock) => {
   const imageUrl = urlOf(images, section.imageAssetId)
+  const ratio = getHeroRatio(section, imageUrl)
   return (
     <section
       {...bp(
         section,
-        `site-hero${imageUrl ? ' with-image' : ''}${section.fullWidth === true ? ' site-full' : ''}${section.darkText === true ? ' dark-text' : ''}`,
-        imageUrl ? { backgroundImage: `url("${encodeURI(imageUrl)}")` } : undefined,
+        `site-hero${imageUrl ? ' with-image' : ''}${section.fullWidth === true ? ' site-full' : ''}${section.darkText === true ? ' dark-text' : ''}${ratio ? ' site-hero-fit' : ''}`,
+        imageUrl
+          ? { backgroundImage: `url("${encodeURI(imageUrl)}")`, ...(ratio ? { aspectRatio: ratio } : {}) }
+          : undefined,
       )}
     >
       {section.heading ? <h1>{`${section.heading}`}</h1> : null}

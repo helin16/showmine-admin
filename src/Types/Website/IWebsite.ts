@@ -149,7 +149,16 @@ export const BLOCK_STYLE_RANGES = {
   spaceAbove: [0, 96],
   spaceBelow: [0, 96],
   maxWidth: [320, 1200],
+  // SMN-102: width as a share of the space (%), and size limits (px).
+  width: [10, 100],
+  minWidth: [0, 1200],
+  minHeight: [0, 1200],
+  maxHeight: [0, 1200],
 } as const
+// A tablet or mobile override (SMN-102): the same, except that a maximum width of 0 lifts the desktop one, and a
+// Header's title size.
+export const DEVICE_STYLE_RANGES = { ...BLOCK_STYLE_RANGES, maxWidth: [0, 1200], fontSize: [12, 96] } as const
+export const STYLE_DEVICES = ['tablet', 'mobile'] as const
 // The Space block's height in px for a custom size (SMN-98).
 export const SPACE_CUSTOM_RANGE = [1, 400] as const
 // The Header block's font size in px for a custom size (SMN-101).

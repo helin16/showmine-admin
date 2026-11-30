@@ -272,8 +272,8 @@ describe('images', () => {
     expect(screen.getByLabelText('Description for screen readers')).toHaveAttribute('maxlength', '200')
     expect(screen.getByLabelText('Second button text')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Left' })).toBeChecked()
-    // The side, and the style's text alignment.
-    expect(screen.getAllByRole('radiogroup')).toHaveLength(2)
+    // The image side, and the Style part's device and alignment (SMN-102).
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(3)
     expect(screen.getByRole('radiogroup', { name: 'Image side' })).toContainElement(
       screen.getByRole('radio', { name: 'Right' }),
     )
