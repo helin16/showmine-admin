@@ -242,7 +242,10 @@ const WebsiteLayoutPage = () => {
     const { shared, split } = getShared(state.draft.layout)
     const block = drag.kind === 'new' ? newSection(drag.type) : undefined
     if (target.parentId) {
-      setShared(dropBlock(shared, block ? { block } : { id: (drag as { id: string }).id }, target), split)
+      const changed = dropBlock(shared, block ? { block } : { id: (drag as { id: string }).id }, target)
+      // Dropped where it was: nothing changes (review).
+      if (!block && JSON.stringify(changed) === JSON.stringify(shared)) return
+      setShared(changed, split)
     } else {
       const above = (target.anchor ?? target.index) < split
       const tagged = shared.map((section, i) => ({ section, above: i < split }))
@@ -254,10 +257,10 @@ const WebsiteLayoutPage = () => {
         const [moved] = tagged.splice(from, 1)
         tagged.splice(from < target.index ? target.index - 1 : target.index, 0, { ...moved, above })
       }
-      setShared(
-        tagged.map((t) => t.section),
-        tagged.filter((t) => t.above).length,
-      )
+      const order = tagged.map((t) => t.section)
+      const newSplit = tagged.filter((t) => t.above).length
+      if (!block && newSplit === split && order.every((section, i) => section === shared[i])) return
+      setShared(order, newSplit)
     }
     if (block) select(block.id)
   }

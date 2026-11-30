@@ -190,3 +190,110 @@ describe('canvas', () => {
     expect(screen.queryByText('Drag a block here')).toBeNull()
   })
 })
+
+describe('review fixes', () => {
+  const sections = [
+    text('a'),
+    { ...text('p1'), sideBySide: true },
+    { ...text('p2'), sideBySide: true },
+    row('r', [text('x')]),
+    row('full', [text('f')]),
+  ]
+  const draw = (extra = {}) => {
+    const onDrop = vi.fn()
+    render(
+      <SiteCanvas
+        {...({
+          website: { id: 'w', slug: 's', hasUnpublishedChanges: false },
+          pages: [{ id: 'p1', title: 'Home' }],
+          currentIndex: 0,
+          sections,
+          images: {},
+          problemIds: [],
+          onSelect: vi.fn(),
+          onMove: vi.fn(),
+          onRemove: vi.fn(),
+          onPreview: vi.fn(),
+          canPreview: true,
+          onDrop,
+          ...extra,
+        } as never)}
+      />,
+    )
+    return onDrop
+  }
+  const item = (id: string) => screen.getByTestId(`canvas-item-${id}`)
+  const at = (el: HTMLElement, name: 'dragover' | 'drop', x = 0, y = x) =>
+    fireEvent(el, new MouseEvent(name, { bubbles: true, cancelable: true, clientX: x, clientY: y }))
+  const page = () => document.querySelector('.site-page') as HTMLElement
+  // Lays out the page blocks as the browser would: one under another, 100 px tall, 20 px apart.
+  const layOut = () =>
+    document.querySelectorAll<HTMLElement>('[data-drop-index]:not([data-drop-parent])').forEach((el) => {
+      const top = Number(el.dataset.dropIndex) * 120
+      el.getBoundingClientRect = () =>
+        ({ top, bottom: top + 100, left: 0, right: 800, width: 800, height: 100 }) as DOMRect
+    })
+
+  test('over a row block, a page block move falls back to before or after the row', () => {
+    const onDrop = draw({
+      canDrop: (drag: { kind: string }, target: { parentId?: string }) => !target.parentId || drag.kind === 'new',
+    })
+    fireEvent.dragStart(item('a'))
+    at(item('x'), 'dragover', 0, -1)
+    expect(item('r')).toHaveAttribute('data-drop', 'before')
+    expect(item('x')).not.toHaveAttribute('data-drop')
+    at(item('x'), 'drop')
+    expect(onDrop).toHaveBeenCalledWith({ kind: 'move', id: 'a' }, { index: 3, anchor: 3 })
+  })
+
+  test('a full row passes a new block to the place beside the row', () => {
+    const onDrop = draw({ canDrop: (_: unknown, target: { parentId?: string }) => target.parentId !== 'full' })
+    startDrag({ kind: 'new', type: 'text' })
+    at(item('f'), 'dragover', 10)
+    at(item('f'), 'drop')
+    expect(onDrop).toHaveBeenCalledWith({ kind: 'new', type: 'text' }, { index: 5, anchor: 4 })
+  })
+
+  test('a side-by-side pair is left and right', () => {
+    const onDrop = draw()
+    startDrag({ kind: 'new', type: 'text' })
+    at(item('p2'), 'dragover', -1, 10)
+    expect(item('p2')).toHaveAttribute('data-drop', 'left')
+    at(item('p2'), 'drop')
+    expect(onDrop).toHaveBeenCalledWith({ kind: 'new', type: 'text' }, { index: 2, anchor: 2 })
+  })
+
+  test('the gap between blocks takes a drop at the nearest block', () => {
+    const onDrop = draw()
+    layOut()
+    startDrag({ kind: 'new', type: 'text' })
+    // 110 px is in the gap under the first block (0 to 100), nearer it than the second (120).
+    at(page(), 'dragover', 0, 110)
+    expect(item('a')).toHaveAttribute('data-drop', 'after')
+    at(page(), 'drop', 0, 110)
+    expect(onDrop).toHaveBeenCalledWith({ kind: 'new', type: 'text' }, { index: 1, anchor: 0 })
+  })
+
+  test('a drag ending anywhere leaves no line and no drag', () => {
+    draw()
+    startDrag({ kind: 'new', type: 'text' })
+    at(item('a'), 'dragover', 10)
+    expect(item('a')).toHaveAttribute('data-drop', 'after')
+    fireEvent(document, new Event('dragend'))
+    expect(item('a')).not.toHaveAttribute('data-drop')
+    expect(getDrag()).toBeUndefined()
+  })
+
+  test('a picture dragged inside a block is not a block move', () => {
+    draw()
+    const inner = document.createElement('img')
+    item('a').appendChild(inner)
+    fireEvent.dragStart(inner)
+    expect(getDrag()).toBeUndefined()
+  })
+
+  test('a row editor palette does not drag', () => {
+    renderWithProviders(<BlockPalette isFull={false} onAdd={vi.fn()} canDrag={false} />)
+    expect(screen.getByRole('button', { name: /Header/ })).toHaveAttribute('draggable', 'false')
+  })
+})

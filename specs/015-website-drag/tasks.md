@@ -6,4 +6,4 @@
 - [x] T002 `canvasDrag.ts`; `sectionTree.ts` `canDropBlock`, `dropBlock`; tests
 - [x] T003 Palette tiles and canvas blocks draggable; canvas drop targets and line; tests
 - [x] T004 Page editor and Layout page drops (above/below the sample page); en/cn; tests
-- [ ] T005 Mutation checks, one independent review, browser check
+- [x] T005 Mutation checks, one independent review (2 must-fix and 6 more, fixed: SPEC-016/review-smn103.md), browser check after deploy

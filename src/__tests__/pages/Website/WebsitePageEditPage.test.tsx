@@ -943,6 +943,24 @@ describe('WebsitePageEditPage drag and drop', () => {
     expect(screen.getByLabelText('Title')).toBeInTheDocument()
   })
 
+  test('a block dropped where it was changes nothing: no unsaved change', async () => {
+    await loaded()
+    expect(saveBtn()).toBeDisabled()
+    fireEvent.dragStart(screen.getByTestId('canvas-item-h1'))
+    at(screen.getByTestId('canvas-item-h1'), 'dragover', 10)
+    at(screen.getByTestId('canvas-item-h1'), 'drop', 10)
+    expect(order()).toStrictEqual(['h1', 't1'])
+    expect(saveBtn()).toBeDisabled()
+  })
+
+  test('a moved block is announced as with the buttons', async () => {
+    await loaded()
+    fireEvent.dragStart(screen.getByTestId('canvas-item-h1'))
+    at(screen.getByTestId('canvas-item-t1'), 'dragover', 10)
+    at(screen.getByTestId('canvas-item-t1'), 'drop', 10)
+    expect(screen.getByText(/Hero moved to position 2/)).toBeInTheDocument()
+  })
+
   test('a page block dragged after another moves there, and saves in that order', async () => {
     await loaded()
     fireEvent.dragStart(screen.getByTestId('canvas-item-h1'))

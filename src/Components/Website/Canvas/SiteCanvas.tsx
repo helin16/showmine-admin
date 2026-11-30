@@ -304,35 +304,76 @@ const SiteCanvas = ({
   const pageRef = useRef<HTMLDivElement>(null)
   const clearMark = () =>
     pageRef.current?.querySelectorAll('[data-drop]').forEach((el) => el.removeAttribute('data-drop'))
+  const DROP_SELECTOR = '[data-drop-index], [data-drop-empty]'
+  // The place a drop on this element means, and its line: before or after it (left or right in a row laid out across,
+  // or in a side-by-side pair), or inside an empty row or page.
+  const placeAt = (el: HTMLElement, e: React.DragEvent): { target: iDropTarget; mark: string } => {
+    const parentId = el.dataset.dropParent || undefined
+    if (el.dataset.dropEmpty !== undefined) {
+      return { target: { parentId, index: 0, anchor: parentId ? undefined : 0 }, mark: 'inside' }
+    }
+    const index = Number(el.dataset.dropIndex)
+    const rect = el.getBoundingClientRect()
+    const holder = el.parentElement
+    const across = parentId
+      ? !!holder && getComputedStyle(holder).flexDirection.startsWith('row')
+      : !!holder?.classList.contains('site-row')
+    const after = across ? e.clientX > rect.left + rect.width / 2 : e.clientY > rect.top + rect.height / 2
+    return {
+      target: { parentId, index: index + (after ? 1 : 0), anchor: parentId ? undefined : index },
+      mark: across ? (after ? 'right' : 'left') : after ? 'after' : 'before',
+    }
+  }
+  // Over the gap between blocks (or below the last), the nearest page block by height (review).
+  const nearestItem = (e: React.DragEvent) => {
+    let best: HTMLElement | null = null
+    let bestDistance = Infinity
+    pageRef.current?.querySelectorAll<HTMLElement>('[data-drop-index]:not([data-drop-parent])').forEach((item) => {
+      const rect = item.getBoundingClientRect()
+      const distance =
+        e.clientY < rect.top ? rect.top - e.clientY : e.clientY > rect.bottom ? e.clientY - rect.bottom : 0
+      if (distance < bestDistance) {
+        best = item
+        bestDistance = distance
+      }
+    })
+    return best as HTMLElement | null
+  }
   const onDragOver = (e: React.DragEvent) => {
     const drag = getDrag()
     if (!drag || !onDrop) return
-    const el = (e.target as HTMLElement).closest('[data-drop-index], [data-drop-empty]') as HTMLElement | null
     clearMark()
     dropAt.current = undefined
-    if (!el || !pageRef.current?.contains(el)) return
-    const parentId = el.dataset.dropParent || undefined
-    let target: iDropTarget
-    let mark: string
-    if (el.dataset.dropEmpty !== undefined) {
-      target = { parentId, index: 0, anchor: parentId ? undefined : 0 }
-      mark = 'inside'
-    } else {
-      const index = Number(el.dataset.dropIndex)
-      const rect = el.getBoundingClientRect()
-      // In a row laid out across, before or after is left or right.
-      const across =
-        !!parentId && el.parentElement ? getComputedStyle(el.parentElement).flexDirection.startsWith('row') : false
-      const after = across ? e.clientX > rect.left + rect.width / 2 : e.clientY > rect.top + rect.height / 2
-      target = { parentId, index: index + (after ? 1 : 0), anchor: parentId ? undefined : index }
-      mark = across ? (after ? 'right' : 'left') : after ? 'after' : 'before'
+    let el = ((e.target as HTMLElement).closest(DROP_SELECTOR) as HTMLElement | null) ?? nearestItem(e)
+    // The innermost place first; where it takes nothing (a page block over a row's block, a full row), the next one
+    // out, so a row's whole area still takes a drop before or after the row (review).
+    while (el && pageRef.current?.contains(el)) {
+      const { target, mark } = placeAt(el, e)
+      if (canDrop(drag, target)) {
+        e.preventDefault()
+        if (e.dataTransfer) e.dataTransfer.dropEffect = drag.kind === 'new' ? 'copy' : 'move'
+        el.setAttribute('data-drop', mark)
+        dropAt.current = target
+        return
+      }
+      el = (el.parentElement?.closest(DROP_SELECTOR) as HTMLElement | null) ?? null
     }
-    if (!canDrop(drag, target)) return
-    e.preventDefault()
-    if (e.dataTransfer) e.dataTransfer.dropEffect = drag.kind === 'new' ? 'copy' : 'move'
-    el.setAttribute('data-drop', mark)
-    dropAt.current = target
   }
+  // A drag that ends anywhere (dropped elsewhere, or Esc) leaves no line and no drag behind (review).
+  useEffect(() => {
+    if (!canDrag) return
+    const end = () => {
+      clearMark()
+      endDrag()
+    }
+    document.addEventListener('dragend', end)
+    document.addEventListener('drop', end)
+    return () => {
+      document.removeEventListener('dragend', end)
+      document.removeEventListener('drop', end)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canDrag])
   const onDropHere = (e: React.DragEvent) => {
     const drag = getDrag()
     const target = dropAt.current
@@ -557,6 +598,8 @@ const SiteCanvas = ({
                         onDragStart={
                           canDrag
                             ? (e) => {
+                                // A picture or text inside dragged on its own is not a block move (review).
+                                if (e.target !== e.currentTarget) return e.preventDefault()
                                 e.dataTransfer?.setData('text/plain', section.id)
                                 startDrag({ kind: 'move', id: section.id })
                               }

@@ -27,6 +27,7 @@ import {
   getPathName,
   getProblemIds,
   replaceBlock,
+  flattenBlocks,
   canDropBlock,
   dropBlock,
 } from '../../Components/Website/sectionTree'
@@ -284,8 +285,24 @@ const WebsitePageEditPage = () => {
       select(block.id)
       return
     }
-    setSections(dropBlock(sections, { id: drag.id }, target))
-    setState((s) => ({ ...s, errors: {} }))
+    const moved = dropBlock(sections, { id: drag.id }, target)
+    // Dropped where it was: nothing changes, and its problems stay marked (review).
+    const order = (list: IWebsiteSection[]) =>
+      flattenBlocks(list)
+        .map((block) => block.id)
+        .join()
+    if (order(moved) === order(sections)) return
+    setSections(moved)
+    const path = findPath(moved, drag.id) as number[]
+    setState((s) => ({
+      ...s,
+      errors: {},
+      // Announced as a move with the buttons is.
+      announcement: translate('website-section-moved', {
+        name: translate(`website-section-type-${getAtPath(moved, path).type}`),
+        number: path[path.length - 1] + 1,
+      }),
+    }))
   }
 
   // Saves the draft. Resolves with whether it was saved, so Preview can wait for it.

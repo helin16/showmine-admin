@@ -893,6 +893,8 @@ const TypeEditor = ({
             isFull={isFull}
             onAdd={add}
             types={ADDABLE_SECTION_TYPES.filter((type) => type !== 'row' || parents === 0)}
+            // Its tiles add into this row; dragged to the canvas they would go elsewhere (SMN-103).
+            canDrag={false}
           />
           <small>
             {translate(isFull ? 'website-row-add-full' : 'website-row-count', {

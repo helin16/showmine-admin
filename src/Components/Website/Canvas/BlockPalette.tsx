@@ -64,10 +64,11 @@ const ICONS: { [type: string]: React.ComponentType } = {
 }
 
 // `types`: the blocks offered; a row inside a row leaves Row out (rows go two deep at most).
-type iBlockPalette = { isFull: boolean; onAdd: (type: string) => void; types?: string[] }
+// `canDrag`: false in a row's editor, whose tiles add into that row, which a drop on the canvas would not (review).
+type iBlockPalette = { isFull: boolean; onAdd: (type: string) => void; types?: string[]; canDrag?: boolean }
 
 // Click a tile to add it, or drag it to a place on the canvas (SMN-103).
-const BlockPalette = ({ isFull, onAdd, types = ADDABLE_SECTION_TYPES }: iBlockPalette) => (
+const BlockPalette = ({ isFull, onAdd, types = ADDABLE_SECTION_TYPES, canDrag = true }: iBlockPalette) => (
   <Grid role={'group'} aria-label={translate('website-section-add')}>
     {types.map((type) => {
       const Icon = ICONS[type]
@@ -80,7 +81,7 @@ const BlockPalette = ({ isFull, onAdd, types = ADDABLE_SECTION_TYPES }: iBlockPa
           aria-label={translate('website-section-add-named', { name })}
           disabled={isFull}
           onClick={() => onAdd(type)}
-          draggable={!isFull}
+          draggable={canDrag && !isFull}
           onDragStart={(e) => {
             e.dataTransfer?.setData('text/plain', type)
             if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy'

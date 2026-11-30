@@ -541,6 +541,8 @@ const Row = (props: iBlock) => {
                   ? (e) => {
                       // The row's own drag would take over.
                       e.stopPropagation()
+                      // A picture or text inside dragged on its own is not a block move (review).
+                      if (e.target !== e.currentTarget) return e.preventDefault()
                       e.dataTransfer?.setData('text/plain', block.id)
                       startDrag({ kind: 'move', id: block.id, parentId: section.id })
                     }
