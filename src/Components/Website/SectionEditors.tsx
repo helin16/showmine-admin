@@ -334,6 +334,8 @@ const TypeEditor = ({
               <Radio value={'right'}>{translate('website-section-image-right')}</Radio>
             </Radio.Group>
           </div>
+          {/* SMN-105: as the original site, the text first on a phone. */}
+          {flag('imageBelow', 'website-section-image-below')}
           {buttonFields}
         </Space>
       )

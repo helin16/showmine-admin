@@ -529,6 +529,7 @@ const LanguageEN = {
     'website-section-plain-text': 'Text (line breaks are kept)',
     'website-section-image-side': 'Image side',
     'website-section-image-left': 'Left',
+    'website-section-image-below': 'On a phone, picture under the text',
     'website-section-image-right': 'Right',
     'website-section-button2-text': 'Second button text',
     'website-section-button2-url': 'Second button link',

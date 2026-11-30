@@ -521,6 +521,7 @@ const LanguageCN = {
     'website-section-plain-text': '文字（保留换行）',
     'website-section-image-side': '图片位置',
     'website-section-image-left': '左边',
+    'website-section-image-below': '手机上图片放在文字下面',
     'website-section-image-right': '右边',
     'website-section-button2-text': '第二个按钮文字',
     'website-section-button2-url': '第二个按钮链接',

@@ -903,6 +903,23 @@ describe('page layout choices (spec 009)', () => {
     expect(container.querySelector('section')).toHaveClass('site-articles', 'list')
   })
 
+  // SMN-105.
+  test('picture beside text: "on a phone, picture under the text" is saved and drawn', () => {
+    const onChange = renderEditor({ type: 'split', heading: '', imageSide: 'left' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'On a phone, picture under the text' }))
+    expect(onChange).toHaveBeenLastCalledWith({
+      id: 's1',
+      type: 'split',
+      heading: '',
+      imageSide: 'left',
+      imageBelow: true,
+    })
+    cleanup()
+    const Split = BLOCKS.split
+    const { container } = render(<Split section={{ id: 'a', type: 'split', imageBelow: true }} images={{}} />)
+    expect(container.querySelector('section')).toHaveClass('site-split', 'image-left', 'image-below')
+  })
+
   test('articles: grid removes the layout', () => {
     const onChange = renderEditor({ type: 'articles', layout: 'featured' })
     fireEvent.click(screen.getByRole('radio', { name: 'Grid' }))

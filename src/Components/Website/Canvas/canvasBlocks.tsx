@@ -205,7 +205,12 @@ const Hero = ({ section, images }: iBlock) => {
 const Split = ({ section, images }: iBlock) => {
   const imageUrl = urlOf(images, section.imageAssetId)
   return (
-    <section {...bp(section, `site-split image-${section.imageSide === 'right' ? 'right' : 'left'}`)}>
+    <section
+      {...bp(
+        section,
+        `site-split image-${section.imageSide === 'right' ? 'right' : 'left'}${section.imageBelow === true ? ' image-below' : ''}`,
+      )}
+    >
       {imageUrl ? <img src={imageUrl} alt={`${section.imageAlt || ''}`} /> : null}
       <div className={'site-split-text'}>
         {section.heading ? <h2>{`${section.heading}`}</h2> : null}
