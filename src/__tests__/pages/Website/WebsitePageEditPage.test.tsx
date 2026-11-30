@@ -951,6 +951,8 @@ describe('WebsitePageEditPage drag and drop', () => {
     at(screen.getByTestId('canvas-item-h1'), 'drop', 10)
     expect(order()).toStrictEqual(['h1', 't1'])
     expect(saveBtn()).toBeDisabled()
+    // Nothing moved, so nothing is announced (and problems, kept by position, are not cleared).
+    expect(screen.queryByText(/moved to position/)).toBeNull()
   })
 
   test('a moved block is announced as with the buttons', async () => {
