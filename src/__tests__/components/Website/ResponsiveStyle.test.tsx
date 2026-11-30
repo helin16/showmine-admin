@@ -346,7 +346,7 @@ describe('review fixes', () => {
     )
     expect(getBlockRules({ id: 'b1', type: 'text', style: { maxHeight: 300, hidden: true } })).toBe(
       [
-        '.site .sb-b1 { max-height: 300px !important; overflow: hidden !important }',
+        '.site .sb-b1 { max-height: 300px !important; box-sizing: border-box !important; overflow: hidden !important }',
         '.site .sb-b1 img { max-height: 300px !important; width: auto !important; max-width: 100% !important }',
         '@container (min-width: 1024px) { .site .sb-b1, .site .site-flex-item:has(> .sb-b1) { display: none !important } }',
         '@container (min-width: 768px) and (max-width: 1023.98px) { .site .sb-b1, .site .site-flex-item:has(> .sb-b1) { display: none !important } }',
