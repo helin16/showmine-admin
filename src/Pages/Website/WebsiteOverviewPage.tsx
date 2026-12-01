@@ -187,13 +187,19 @@ const WebsiteOverviewPage = () => {
           </FormInputWrapper>
           {website ? (
             <>
-              {/* The ShowMine subdomain is the address; it opens once ShowMine serves it (SMN-79). */}
+              {/* The ShowMine subdomain is the address; a link once ShowMine serves it (SMN-79). */}
               {website.addresses?.subdomain ? (
                 <FormInputWrapper>
                   <BoxTitleDiv>{translate('website-address-subdomain')}</BoxTitleDiv>
-                  <span>
-                    {website.addresses.subdomain} {translate('website-address-not-open')}
-                  </span>
+                  {website.domainChecksOn && website.subdomainStatus === 'live' ? (
+                    <a href={website.addresses.subdomain} target={'_blank'} rel={'noopener noreferrer'}>
+                      {website.addresses.subdomain}
+                    </a>
+                  ) : (
+                    <span>
+                      {website.addresses.subdomain} {translate('website-address-not-open')}
+                    </span>
+                  )}
                 </FormInputWrapper>
               ) : null}
               <FormInputWrapper>

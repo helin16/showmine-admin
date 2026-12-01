@@ -81,11 +81,35 @@ type IWebsite = IBaseModel & {
   seo?: IWebsiteSeo | null
   publishedAt?: string | null
   hasUnpublishedChanges: boolean
-  // Recorded and checked only; nothing serves them yet (US6).
+  // Its ShowMine subdomain and own domain (US6). SMN-79: while domainChecksOn, ShowMine checks them every 5 minutes and
+  // serves them; the reason says why one is not ready yet ("code" or "code:detail").
   subdomain?: string | null
   subdomainStatus?: 'none' | 'pending' | 'live'
+  subdomainReason?: string | null
   customDomain?: string | null
   customDomainStatus?: 'none' | 'pending' | 'verified' | 'failed'
+  customDomainReason?: string | null
+  customDomainCheckedAt?: string | null
+  domainChecksOn?: boolean
+  // The DNS records the owner adds; null while the checks are off or there is no domain.
+  customDomainRecords?: IDomainRecord[] | null
+}
+
+export type IDomainRecord = { type: 'A' | 'CNAME'; name: string; value: string; optional?: boolean }
+
+// A check's reason, in the user's language: "wrong_address:1.2.3.4" becomes website-domain-reason-wrong_address with
+// the detail. An unknown code shows as it is.
+export const DOMAIN_REASONS = [
+  'not_checked',
+  'not_published',
+  'no_record',
+  'wrong_address',
+  'dns_failed',
+  'https_failed',
+]
+export const splitReason = (reason: string) => {
+  const at = reason.indexOf(':')
+  return at < 0 ? { code: reason, detail: '' } : { code: reason.slice(0, at), detail: reason.slice(at + 1) }
 }
 
 // The same SEO always looks the same, so an emptied field or another key order is not taken for a change. All three

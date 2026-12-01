@@ -10,7 +10,7 @@ import { stubMatchMedia } from '../../components/Access/domHelpers'
 
 // The website settings page (specs/001-website-builder, US6, T064).
 vi.mock('../../../Services/WebsiteService', () => ({
-  default: { get: vi.fn(), update: vi.fn(), getImages: vi.fn() },
+  default: { get: vi.fn(), update: vi.fn(), getImages: vi.fn(), checkDomains: vi.fn() },
 }))
 vi.mock('../../../Components/Form/message', () => ({ default: { error: vi.fn(), success: vi.fn() } }))
 vi.mock('../../../Components/Website/MediaPicker', () => ({
@@ -357,5 +357,124 @@ describe('WebsiteSettingsPage', () => {
     })
     await act(async () => finish(website({ seo: { title: 'Mine' } })))
     expect(message.success).not.toHaveBeenCalled()
+  })
+})
+
+// SMN-79 (specs/018-website-domains): while the API checks the addresses itself.
+describe('WebsiteSettingsPage with domain checks on', () => {
+  const on = (extra = {}) => ({
+    domainChecksOn: true,
+    addresses: { subdomain: 'https://acme-abc123.showmine66.com', reader: 'https://r.test/s/acme-abc123' },
+    subdomain: 'acme-abc123',
+    subdomainStatus: 'live',
+    ...extra,
+  })
+  const records = [
+    { type: 'A', name: 'acme.com', value: '139.84.200.204' },
+    { type: 'CNAME', name: 'www.acme.com', value: 'r.showmine66.com', optional: true },
+  ]
+
+  test('a live subdomain is a link; the not-served note is gone; no Check now with nothing pending', async () => {
+    await loaded(on())
+    expect(screen.getByRole('link', { name: 'https://acme-abc123.showmine66.com' })).toHaveAttribute(
+      'href',
+      'https://acme-abc123.showmine66.com',
+    )
+    expect(screen.queryByText(/do not open the site yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Check now')).not.toBeInTheDocument()
+  })
+
+  test('a pending subdomain is no link and says why', async () => {
+    await loaded(on({ subdomainStatus: 'pending', subdomainReason: 'not_published' }))
+    expect(screen.queryByRole('link', { name: /acme-abc123/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/State: pending It opens once the website is published\./)).toBeInTheDocument()
+    expect(screen.getByText('Check now')).toBeInTheDocument()
+  })
+
+  test('a pending own domain shows the records to add, the reason with its detail, and when it was checked', async () => {
+    await loaded(
+      on({
+        customDomain: 'acme.com',
+        customDomainStatus: 'pending',
+        customDomainReason: 'wrong_address:1.2.3.4, 5.6.7.8',
+        customDomainCheckedAt: '2026-12-02T01:00:00Z',
+        customDomainRecords: records,
+      }),
+    )
+    const table = screen.getByRole('table')
+    expect(
+      within(table)
+        .getAllByRole('row')
+        .map((row) => row.textContent),
+    ).toStrictEqual([
+      'TypeNamePoints to',
+      'Aacme.com139.84.200.204Copy',
+      'CNAMEwww.acme.com (optional: sends visitors on this name to your domain)r.showmine66.comCopy',
+    ])
+    expect(screen.getByText(/The domain points to 1\.2\.3\.4, 5\.6\.7\.8, not to ShowMine\./)).toBeInTheDocument()
+    expect(screen.getByText(/Last checked .*2026/)).toBeInTheDocument()
+  })
+
+  test('Copy puts the value on the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    await loaded(on({ customDomain: 'acme.com', customDomainStatus: 'pending', customDomainRecords: records }))
+    fireEvent.click(screen.getByLabelText('Copy the value for www.acme.com'))
+    expect(writeText).toHaveBeenCalledWith('r.showmine66.com')
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Copied.'))
+    writeText.mockRejectedValueOnce(new Error('no'))
+    fireEvent.click(screen.getByLabelText('Copy the value for acme.com'))
+    await waitFor(() =>
+      expect(message.error).toHaveBeenCalledWith('Could not copy. Select the value and copy it yourself.'),
+    )
+  })
+
+  test('Check now shows the new result; typing in the form is kept', async () => {
+    await loaded(
+      on({
+        customDomain: 'acme.com',
+        customDomainStatus: 'pending',
+        customDomainReason: 'no_record',
+        customDomainRecords: records,
+      }),
+    )
+    let finish: (value: unknown) => void = () => undefined
+    vi.mocked(WebsiteService.checkDomains).mockReturnValue(new Promise((resolve) => (finish = resolve)) as never)
+    fireEvent.click(screen.getByText('Check now'))
+    type('Search description', 'Cakes')
+    await act(async () =>
+      finish(website(on({ customDomain: 'acme.com', customDomainStatus: 'verified', customDomainRecords: records }))),
+    )
+    expect(await screen.findByText('State: verified')).toBeInTheDocument()
+    expect(screen.queryByText(/No DNS record found yet/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Search description')).toHaveValue('Cakes')
+  })
+
+  test('Check now takes the result into an unchanged form, so it is not taken for an edit', async () => {
+    await loaded(on({ customDomain: 'acme.com', customDomainStatus: 'pending', customDomainRecords: records }))
+    vi.mocked(WebsiteService.checkDomains).mockResolvedValue(
+      website(on({ customDomain: 'acme.com', customDomainStatus: 'verified', customDomainRecords: records })) as never,
+    )
+    fireEvent.click(screen.getByText('Check now'))
+    expect(await screen.findByText('State: verified')).toBeInTheDocument()
+    expect(saveBtn()).toBeDisabled()
+  })
+
+  test('a Check now failure is said', async () => {
+    await loaded(on({ subdomainStatus: 'pending' }))
+    vi.mocked(WebsiteService.checkDomains).mockRejectedValue(httpError(500, { message: 'Down.' }))
+    fireEvent.click(screen.getByText('Check now'))
+    await waitFor(() => expect(message.error).toHaveBeenCalled())
+  })
+
+  test('a failed domain says how to try again; an unknown reason shows as it is', async () => {
+    await loaded(on({ customDomain: 'acme.com', customDomainStatus: 'failed', customDomainRecords: records }))
+    expect(screen.getByText(/stopped checking this domain after 7 days/)).toBeInTheDocument()
+    expect(screen.queryByText('Check now')).not.toBeInTheDocument()
+  })
+
+  test('an unknown reason code shows as it is', async () => {
+    await loaded(on({ customDomain: 'acme.com', customDomainStatus: 'pending', customDomainReason: 'new_code:x' }))
+    expect(screen.getByText('new_code:x')).toBeInTheDocument()
   })
 })

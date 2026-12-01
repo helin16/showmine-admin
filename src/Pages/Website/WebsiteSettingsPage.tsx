@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import moment from 'moment'
 import { useSelector } from 'react-redux'
 import { Input, Select } from 'antd'
 import { RootState } from '../../Redux/makeReduxStore'
@@ -20,14 +21,23 @@ import IAsset from '../../Types/Asset/IAsset'
 import IWebsite, {
   CUSTOM_DOMAIN_PATTERN,
   CUSTOM_DOMAIN_STATUSES,
+  DOMAIN_REASONS,
   IFieldError,
   IWebsiteSeo,
+  splitReason,
   toSeo,
 } from '../../Types/Website/IWebsite'
 
-// The website's settings (specs/001-website-builder, US6, T067): the site's SEO and a custom domain, recorded and
-// checked only; nothing serves it yet. The ShowMine subdomain is made from the website name (SMN-81), shown with the
-// address on the Publish and address page.
+// The website's settings (specs/001-website-builder, US6, T067): the site's SEO and its own domain. The ShowMine
+// subdomain is made from the website name (SMN-81). SMN-79 (specs/018-website-domains): while the API's domain checks
+// are on, the page shows the DNS records to add, why an address is not ready yet, and "Check now"; ShowMine serves
+// both addresses once they are ready. Off, they are recorded only and staff set the state, as before.
+
+// Why an address is not ready, in the user's language; an unknown code is shown as it is.
+const reasonText = (reason: string) => {
+  const { code, detail } = splitReason(reason)
+  return DOMAIN_REASONS.includes(code) ? translate(`website-domain-reason-${code}`, { detail }) : reason
+}
 type iForm = { seo: IWebsiteSeo; customDomain: string; customDomainStatus?: string }
 type iState = {
   loading: boolean
@@ -37,11 +47,20 @@ type iState = {
   // Problems by field: seo.title, customDomain...
   errors: { [path: string]: string }
   saving: boolean
+  checking: boolean
   isStale: boolean
   images: { [assetId: string]: IAsset | null }
   count: number
 }
-const initState: iState = { loading: false, errors: {}, saving: false, isStale: false, images: {}, count: 0 }
+const initState: iState = {
+  loading: false,
+  errors: {},
+  saving: false,
+  checking: false,
+  isStale: false,
+  images: {},
+  count: 0,
+}
 
 // The API's own words for an address another website has.
 const DOMAIN_TAKEN = 'That domain is taken.'
@@ -176,6 +195,30 @@ const WebsiteSettingsPage = () => {
       .finally(() => setState((s) => ({ ...s, saving: false })))
   }
 
+  // "Check now": the API checks at most once a minute and otherwise answers with the last result.
+  const checkNow = () => {
+    const companyId = company?.id
+    setState((s) => ({ ...s, checking: true }))
+    WebsiteService.checkDomains()
+      .then((checked) => {
+        if (companyIdRef.current !== companyId) return
+        // As after a save: typing in the form is kept.
+        setState((s) => ({
+          ...s,
+          website: checked,
+          form: s.website && isSame(s.form, toForm(s.website)) ? toForm(checked) : s.form,
+        }))
+      })
+      .catch((err) => companyIdRef.current === companyId && message.error(Utils.getErrorMessage(err)))
+      .finally(() => setState((s) => ({ ...s, checking: false })))
+  }
+
+  const copy = (text: string) =>
+    navigator.clipboard
+      .writeText(text)
+      .then(() => message.success(translate('website-domain-copied')))
+      .catch(() => message.error(translate('website-domain-copy-failed')))
+
   const fieldError = (path: string) =>
     state.errors[path] ? (
       <div id={`website-${path}-error`} role={'alert'} className={'ant-form-item-explain-error'}>
@@ -248,8 +291,88 @@ const WebsiteSettingsPage = () => {
         </Card>
         <Card title={translate('website-addresses')}>
           <Space orientation={'vertical'} style={{ width: '100%' }}>
-            <Alert type={'info'} message={translate('website-addresses-not-served')} />
+            {website.domainChecksOn ? null : (
+              <Alert type={'info'} message={translate('website-addresses-not-served')} />
+            )}
+            {website.domainChecksOn && website.addresses?.subdomain ? (
+              <div id={'website-subdomain'}>
+                <div>{translate('website-address-subdomain')}</div>
+                {website.subdomainStatus === 'live' ? (
+                  <a href={website.addresses.subdomain} target={'_blank'} rel={'noopener noreferrer'}>
+                    {website.addresses.subdomain}
+                  </a>
+                ) : (
+                  <span>{website.addresses.subdomain}</span>
+                )}
+                <div>
+                  {translate('website-address-state', {
+                    state: translate(`website-address-state-${website.subdomainStatus || 'none'}`),
+                  })}
+                  {website.subdomainStatus === 'pending' && website.subdomainReason
+                    ? ` ${reasonText(website.subdomainReason)}`
+                    : ''}
+                </div>
+              </div>
+            ) : null}
             {addressField('customDomain', 253, website.customDomainStatus || 'none')}
+            {website.domainChecksOn && website.customDomainRecords ? (
+              <div>
+                <div id={'website-domain-records-help'}>{translate('website-domain-records')}</div>
+                <table aria-describedby={'website-domain-records-help'} className={'website-domain-records'}>
+                  <thead>
+                    <tr>
+                      <th scope={'col'}>{translate('website-domain-record-type')}</th>
+                      <th scope={'col'}>{translate('website-domain-record-name')}</th>
+                      <th scope={'col'}>{translate('website-domain-record-value')}</th>
+                      <th scope={'col'} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {website.customDomainRecords.map((record) => (
+                      <tr key={record.name}>
+                        <td>{record.type}</td>
+                        <td>
+                          {record.name}
+                          {record.optional ? ` ${translate('website-domain-record-optional')}` : ''}
+                        </td>
+                        <td>
+                          <code>{record.value}</code>
+                        </td>
+                        <td>
+                          <Button
+                            size={'small'}
+                            aria-label={translate('website-domain-copy-value', { name: record.name })}
+                            onClick={() => copy(record.value)}
+                          >
+                            {translate('website-domain-copy')}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+            {website.domainChecksOn && website.customDomain && website.customDomainStatus === 'pending' ? (
+              <div id={'website-domain-reason'}>
+                {website.customDomainReason ? reasonText(website.customDomainReason) : null}
+                {website.customDomainCheckedAt
+                  ? ` ${translate('website-domain-checked', { time: moment(website.customDomainCheckedAt).format('lll') })}`
+                  : null}
+              </div>
+            ) : null}
+            {website.domainChecksOn && website.customDomain && website.customDomainStatus === 'failed' ? (
+              <Alert type={'warning'} message={translate('website-domain-failed-help')} />
+            ) : null}
+            {website.domainChecksOn &&
+            (website.subdomainStatus === 'pending' ||
+              (!!website.customDomain && website.customDomainStatus === 'pending')) ? (
+              <div>
+                <Button onClick={checkNow} loading={state.checking}>
+                  {translate('website-domain-check-now')}
+                </Button>
+              </div>
+            ) : null}
             {isSuperAdmin && website.customDomain ? (
               <div>
                 <label htmlFor={'website-customDomainStatus'}>{translate('website-domain-state-set')}</label>

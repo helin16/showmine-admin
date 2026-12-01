@@ -21,6 +21,10 @@ const create = async (name: string): Promise<IWebsite> => AppService.post(endPoi
 const update = async (params: iConfigParams): Promise<IWebsite> =>
   AppService.put(endPoint, params).then((resp) => resp.data)
 
+// "Check now" (SMN-79): checks the pending subdomain and own domain at once; at most once a minute, else the last result.
+const checkDomains = async (): Promise<IWebsite> =>
+  AppService.post(`${endPoint}/domain/check`, {}).then((resp) => resp.data)
+
 const getTemplates = async (): Promise<IWebsiteTemplate[]> =>
   AppService.get(`${endPoint}/templates`).then((resp) => resp.data)
 
@@ -110,6 +114,7 @@ const WebsiteService = {
   get,
   create,
   update,
+  checkDomains,
   getTemplates,
   initialise,
   getReaderUrl,

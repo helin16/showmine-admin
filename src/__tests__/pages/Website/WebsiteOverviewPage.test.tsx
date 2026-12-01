@@ -269,6 +269,25 @@ describe('WebsiteOverviewPage', () => {
     expect(screen.getByText('Reader address')).toBeInTheDocument()
   })
 
+  // SMN-79: a link once ShowMine serves it; pending, it is still not open.
+  test.each([
+    ['live', true],
+    ['pending', false],
+  ])('with the domain checks on, a %s ShowMine address is a link: %p', async (subdomainStatus, isLink) => {
+    const subdomain = 'https://acme-ab12cd.showmine66.com'
+    vi.mocked(WebsiteService.get).mockResolvedValue(
+      website({ domainChecksOn: true, subdomainStatus, addresses: { subdomain, reader: null } }) as never,
+    )
+    renderPage()
+    await screen.findByText('ShowMine address')
+    if (isLink) {
+      expect(screen.getByRole('link', { name: subdomain })).toHaveAttribute('href', subdomain)
+    } else {
+      expect(screen.queryByRole('link', { name: subdomain })).not.toBeInTheDocument()
+      expect(screen.getByText(/acme-ab12cd\.showmine66\.com/)).toHaveTextContent('not open yet')
+    }
+  })
+
   test('uses the Reader address the API gives over this app setting', async () => {
     vi.mocked(WebsiteService.get).mockResolvedValue(
       website({ addresses: { subdomain: null, reader: 'https://r.showmine66.com/s/acme' } }) as never,

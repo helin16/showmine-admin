@@ -808,6 +808,27 @@ const LanguageEN = {
     'website-address-state-verified': 'verified',
     'website-address-state-failed': 'failed',
     'website-domain-state-set': 'Domain state (ShowMine staff)',
+    'website-domain-records': 'Add these DNS records where your domain is managed:',
+    'website-domain-record-type': 'Type',
+    'website-domain-record-name': 'Name',
+    'website-domain-record-value': 'Points to',
+    'website-domain-record-optional': '(optional: sends visitors on this name to your domain)',
+    'website-domain-copy': 'Copy',
+    'website-domain-copy-value': 'Copy the value for {name}',
+    'website-domain-copied': 'Copied.',
+    'website-domain-copy-failed': 'Could not copy. Select the value and copy it yourself.',
+    'website-domain-check-now': 'Check now',
+    'website-domain-checked': 'Last checked {time}.',
+    'website-domain-reason-not_checked': 'Not checked yet: ShowMine checks every 5 minutes.',
+    'website-domain-reason-not_published': 'It opens once the website is published.',
+    'website-domain-reason-no_record': 'No DNS record found yet. A new record can take up to an hour to show.',
+    'website-domain-reason-wrong_address':
+      'The domain points to {detail}, not to ShowMine. Remove any other A or AAAA record for it; if you use Cloudflare, set the record to "DNS only".',
+    'website-domain-reason-dns_failed': 'The DNS lookup failed ({detail}). ShowMine will try again.',
+    'website-domain-reason-https_failed':
+      'The DNS record is right, but the site does not answer over HTTPS yet ({detail}). ShowMine will try again.',
+    'website-domain-failed-help':
+      'ShowMine stopped checking this domain after 7 days. Fix its DNS record, then remove the domain, save, and add it again.',
     'website-analytics': 'Website page views',
     'website-analytics-help':
       'Views of the published website, counted once per page shown. Previews and ShowMine checks are not counted. Days are UTC days.',

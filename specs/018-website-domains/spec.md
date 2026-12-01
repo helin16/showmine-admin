@@ -146,10 +146,12 @@ else on `/s/<address>`, wherever the page is opened.
   New settings on the production API: `READER_SERVER_IP`, and `WEBSITE_SUBDOMAIN_BASE` if it is not set yet.
 
 - **showmine-reader:**
-  - middleware that maps a host to a website and rewrites to its pages, including the `www.`/bare redirect;
-  - an empty base path on those hosts;
-  - the allow URL for Caddy;
-  - canonical addresses;
+  - a rewrite rule (next.config.js): on a request Caddy marks as a website host (header `X-ShowMine-Site: 1`, set
+    only by Caddy's catch-all site and removed by its named sites), the home page and each page go to the website
+    page, which finds the website by the host, with an empty base path, and sends the other name of a `www.`/bare
+    pair to the preferred one;
+  - the allow URL for Caddy (same server only; Caddy answers 404 for it from outside);
+  - canonical addresses (the API gives the site address);
   - the Caddyfile in `deploy/server-setup.sh` (on-demand TLS for every other name).
 - **showmine-admin:** the website settings' Addresses section (records, reason, "Check now", live link), in English
   and Chinese.
