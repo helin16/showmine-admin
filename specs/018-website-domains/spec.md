@@ -1,7 +1,8 @@
 # Feature Specification: Websites on their ShowMine subdomain and own domain
 
 **Feature Branch**: `SMN-79-domains` | **Created**: 2026-12-01 | **Revised**: 2026-12-01 for the Reader's own server
-(SMN-107) | **Status**: Draft, waiting for Lin's approval
+(SMN-107) | **Status**: Approved by Lin 2026-12-02; subdomain base
+`showmine66.com`
 **Jira**: SMN-79 | **Plan**: `workspace/SPEC-019/plan.md`
 
 ## Background
