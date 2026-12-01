@@ -413,6 +413,24 @@ describe('WebsiteSettingsPage with domain checks on', () => {
     ])
     expect(screen.getByText(/The domain points to 1\.2\.3\.4, 5\.6\.7\.8, not to ShowMine\./)).toBeInTheDocument()
     expect(screen.getByText(/Last checked .*2026/)).toBeInTheDocument()
+    expect(screen.getByText('Remove any other A or AAAA record for this name.')).toBeInTheDocument()
+    // Announced after "Check now".
+    expect(screen.getByText(/The domain points to/).closest('[role="status"]')).not.toBeNull()
+    expect(screen.getByText('State: pending').closest('[role="status"]')).not.toBeNull()
+  })
+
+  test('a www. domain has no A record to add, so no note about other A records', async () => {
+    await loaded(
+      on({
+        customDomain: 'www.acme.com',
+        customDomainStatus: 'pending',
+        customDomainRecords: [
+          { type: 'CNAME', name: 'www.acme.com', value: 'r.showmine66.com' },
+          { type: 'A', name: 'acme.com', value: '139.84.200.204', optional: true },
+        ],
+      }),
+    )
+    expect(screen.queryByText('Remove any other A or AAAA record for this name.')).not.toBeInTheDocument()
   })
 
   test('Copy puts the value on the clipboard', async () => {

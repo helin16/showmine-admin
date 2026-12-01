@@ -242,7 +242,10 @@ const WebsiteSettingsPage = () => {
       />
       <div id={`website-${field}-help`}>{translate(`website-${field}-help`)}</div>
       {fieldError(field)}
-      <div>{translate('website-address-state', { state: translate(`website-address-state-${status}`) })}</div>
+      {/* A status region, so a screen reader hears a new state after "Check now". */}
+      <div role={'status'}>
+        {translate('website-address-state', { state: translate(`website-address-state-${status}`) })}
+      </div>
     </div>
   )
 
@@ -304,7 +307,7 @@ const WebsiteSettingsPage = () => {
                 ) : (
                   <span>{website.addresses.subdomain}</span>
                 )}
-                <div>
+                <div role={'status'}>
                   {translate('website-address-state', {
                     state: translate(`website-address-state-${website.subdomainStatus || 'none'}`),
                   })}
@@ -351,10 +354,13 @@ const WebsiteSettingsPage = () => {
                     ))}
                   </tbody>
                 </table>
+                {website.customDomainRecords.some((record) => record.type === 'A' && !record.optional) ? (
+                  <div>{translate('website-domain-records-a-only')}</div>
+                ) : null}
               </div>
             ) : null}
             {website.domainChecksOn && website.customDomain && website.customDomainStatus === 'pending' ? (
-              <div id={'website-domain-reason'}>
+              <div id={'website-domain-reason'} role={'status'}>
                 {website.customDomainReason ? reasonText(website.customDomainReason) : null}
                 {website.customDomainCheckedAt
                   ? ` ${translate('website-domain-checked', { time: moment(website.customDomainCheckedAt).format('lll') })}`

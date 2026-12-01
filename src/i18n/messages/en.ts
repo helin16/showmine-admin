@@ -809,6 +809,7 @@ const LanguageEN = {
     'website-address-state-failed': 'failed',
     'website-domain-state-set': 'Domain state (ShowMine staff)',
     'website-domain-records': 'Add these DNS records where your domain is managed:',
+    'website-domain-records-a-only': 'Remove any other A or AAAA record for this name.',
     'website-domain-record-type': 'Type',
     'website-domain-record-name': 'Name',
     'website-domain-record-value': 'Points to',

@@ -797,6 +797,7 @@ const LanguageCN = {
     'website-address-state-failed': '失败',
     'website-domain-state-set': '域名状态（ShowMine 工作人员）',
     'website-domain-records': '请在管理你域名的地方添加以下 DNS 记录：',
+    'website-domain-records-a-only': '请删除这个名称的其他 A 或 AAAA 记录。',
     'website-domain-record-type': '类型',
     'website-domain-record-name': '名称',
     'website-domain-record-value': '指向',
