@@ -101,6 +101,7 @@ else on `/s/<address>`, wherever the page is opened.
     verified.
 
   `/item/<id>`, `/_next/*`, `/api/*`, `/website.css` and the fonts pass through unchanged.
+
 - **FR-002 Host lookup.** The API answers the host lookup for the Reader only (server key), with the website's address
   and whether the host is the preferred name or its `www.`/bare pair, or with not-found. It never says why a host is
   not found.
@@ -114,6 +115,7 @@ else on `/s/<address>`, wherever the page is opened.
   - after 7 days pending it sets "failed" (own domain only).
 
   "Check now" runs the same check for one website.
+
 - **FR-005 Settings.** The settings show:
   - for the own domain: the exact records to add (User Story 2, items 1 and 4), the reason it is not verified yet, and "Check
     now";
@@ -141,6 +143,7 @@ else on `/s/<address>`, wherever the page is opened.
   - the records in the settings response.
 
   New settings on the production API: `READER_SERVER_IP`, and `WEBSITE_SUBDOMAIN_BASE` if it is not set yet.
+
 - **showmine-reader:**
   - middleware that maps a host to a website and rewrites to its pages, including the `www.`/bare redirect;
   - an empty base path on those hosts;
