@@ -11,7 +11,7 @@ import BackendPageSideMenu from '../../Layouts/BackendPageSideMenu'
 import FullPageWrapper from '../../Layouts/FullPageWrapper'
 import { ROLE_ADMIN, ROLE_NON_ADMIN } from '../../Types/Company/ICompanyUser'
 import { MENU_KEY_ARTICLES, MENU_KEY_COMPANY_ADMIN, MENU_KEY_WEBSITE_PAGES } from '../../Components/Menu/MenuItems'
-import { selectMenu } from '../../Redux/reduxers/backendPage.slice'
+import { selectMenu } from '../../Redux/reduxers/backendpage.slice'
 import { ARTICLE_LIST_URL, COMPANY_WEBSITE_PAGES_URL, COMPANY_WEBSITE_URL, MY_PROFILE_URL } from '../../UrlMap'
 
 vi.mock('../../Services/AuthService', () => ({ default: { updateMe: vi.fn() } }))
