@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['src/__tests__/setupTests.ts'],
       include: ['src/__tests__/**/*.test.{ts,tsx}'],
+      // The shared CI runner is up to twice as slow on some runs; the longest page tests then pass 5 s (SMN-110).
+      testTimeout: process.env.CI ? 20000 : 5000,
       coverage: {
         provider: 'v8',
         reporter: ['text-summary', 'json-summary'],
