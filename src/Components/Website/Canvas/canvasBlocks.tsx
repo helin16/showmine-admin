@@ -572,14 +572,33 @@ const Row = (props: iBlock) => {
   )
 }
 
+// What an articles block lists besides its own company's latest (SMN-112), for the canvas.
+const getArticleFilters = (section: iBlock['section']) => {
+  const tags = Array.isArray(section.tagNames) ? section.tagNames : section.tagName ? [section.tagName] : []
+  return [
+    ...(section.companyId ? [translate('website-canvas-articles-other-company')] : []),
+    ...(tags.length > 0 ? [translate('website-canvas-articles-tags', { tags: tags.join(', ') })] : []),
+    ...(section.from || section.to
+      ? [translate('website-canvas-articles-days', { from: section.from || '…', to: section.to || '…' })]
+      : []),
+    ...(section.sort === 'oldest' ? [translate('website-canvas-articles-oldest')] : []),
+  ]
+}
+
 // The Reader lists the latest articles when the page is shown; the canvas says where they go.
-const Articles = ({ section }: iBlock) => (
-  <section
-    {...bp(section, `site-articles${['featured', 'list'].includes(`${section.layout}`) ? ` ${section.layout}` : ''}`)}
-  >
-    <p>{translate('website-canvas-articles', { count: Number(section.count) || 3 })}</p>
-  </section>
-)
+const Articles = ({ section }: iBlock) => {
+  const filters = getArticleFilters(section)
+  return (
+    <section
+      {...bp(section, `site-articles${['featured', 'list'].includes(`${section.layout}`) ? ` ${section.layout}` : ''}`)}
+    >
+      <p>{translate('website-canvas-articles', { count: Number(section.count) || 3 })}</p>
+      {filters.length > 0 ? (
+        <p>{translate('website-canvas-articles-filtered', { filters: filters.join(', ') })}</p>
+      ) : null}
+    </section>
+  )
+}
 
 // The Reader's theme variables (reader:src/components/Website/Site.tsx getThemeStyle): only values the API allows.
 const COLOR = /^#[0-9a-fA-F]{6}$/

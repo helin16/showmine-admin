@@ -22,6 +22,8 @@ vi.mock('../../../Components/Website/MediaPicker', () => ({
     ) : null
   },
 }))
+// The articles block's company list (SMN-112); a plain function, as this file resets its mocks.
+vi.mock('../../../Services/CompanyService', () => ({ default: { getAll: () => Promise.resolve({ data: [] }) } }))
 vi.mock('../../../Components/Form/RichTextEditor', () => ({
   default: ({
     value,
@@ -151,16 +153,7 @@ describe('contact', () => {
   })
 })
 
-describe('articles', () => {
-  test('a count from 3 to 12, and an optional tag', () => {
-    const onChange = renderEditor({ type: 'articles', count: 3 })
-    const count = screen.getByLabelText('Number of articles (3 to 12)')
-    expect(count).toHaveAttribute('aria-valuemin', '3')
-    expect(count).toHaveAttribute('aria-valuemax', '12')
-    fireEvent.change(screen.getByLabelText('Only articles with this tag (optional)'), { target: { value: 'news' } })
-    expect(onChange).toHaveBeenLastCalledWith({ id: 's1', type: 'articles', count: 3, tagName: 'news' })
-  })
-})
+// The articles block's fields (SMN-112): ArticlesBlock.test.tsx.
 
 describe('images', () => {
   const images = {

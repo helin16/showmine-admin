@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Checkbox, Input, InputNumber, Radio } from 'antd'
+import { Checkbox, Input, InputNumber, Radio, Select } from 'antd'
+import { useSelector } from 'react-redux'
+import { RootState } from '../../Redux/makeReduxStore'
+import CompanyService from '../../Services/CompanyService'
+import ICompany from '../../Types/Company/ICompany'
 import Button from '../Form/Button'
 import RichTextEditor from '../Form/RichTextEditor'
 import MediaPicker from './MediaPicker'
@@ -142,6 +146,51 @@ const TEXT_TOOLBAR =
 const TEXT_PLUGINS = ['advlist', 'autolink', 'lists', 'link', 'paste', 'autoresize']
 
 type iField = { label: string; error?: string; id: string; children: React.ReactNode }
+// SMN-112 (specs/020-website-articles-source): an articles block's limits, as the API's.
+export const ARTICLES_COUNT = { min: 1, max: 24 }
+export const MAX_ARTICLE_TAGS = 5
+
+// The companies an articles block may list: the editor's own (staff: every company), this one first. It is left out
+// of the block, which then lists the website's company, as blocks saved before do.
+const SourceCompany = ({ id, value, onChange }: { id: string; value?: string; onChange: (id?: string) => void }) => {
+  const { company } = useSelector((s: RootState) => s.auth)
+  const [companies, setCompanies] = useState<ICompany[]>([])
+  useEffect(() => {
+    let isCanceled = false
+    CompanyService.getAll({ where: JSON.stringify({ isActive: true }), perPage: 9999, currentPage: 1 })
+      .then((resp) => {
+        if (!isCanceled) setCompanies(resp.data || [])
+      })
+      // The list stays as it is: the block's own company, and its saved source.
+      .catch(() => undefined)
+    return () => {
+      isCanceled = true
+    }
+  }, [])
+  const own = `${company?.id || ''}`
+  const options = [
+    { value: own, label: `${company?.name || ''}` },
+    ...companies
+      .filter((item) => `${item.id}` !== own)
+      .map((item) => ({ value: `${item.id}`, label: `${item.name}` }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  ]
+  // A saved source the editor cannot see (another editor chose it) is still shown, by its id.
+  if (value && !options.some((option) => option.value === value)) {
+    options.push({ value, label: value })
+  }
+  return (
+    <Select
+      id={id}
+      showSearch={{ optionFilterProp: 'label' }}
+      value={value || own}
+      options={options}
+      style={{ width: '100%' }}
+      onChange={(next: string) => onChange(next === own ? undefined : next)}
+    />
+  )
+}
+
 const Field = ({ label, error, id, children }: iField) => (
   <div className={'website-section-field'}>
     <label htmlFor={id}>{label}</label>
@@ -939,18 +988,89 @@ const TypeEditor = ({
       return (
         <Space orientation={'vertical'} style={{ width: '100%' }}>
           {field(
+            'companyId',
+            translate('website-articles-source'),
+            <SourceCompany
+              id={fieldId('companyId')}
+              value={section.companyId as string | undefined}
+              onChange={(companyId) => set('companyId', companyId)}
+            />,
+          )}
+          {field(
             'count',
             translate('website-section-article-count'),
             <InputNumber
               id={fieldId('count')}
-              min={3}
-              max={12}
+              min={ARTICLES_COUNT.min}
+              max={ARTICLES_COUNT.max}
               precision={0}
               value={Number(section.count) || 3}
               onChange={(count) => onChange({ ...section, count: count ?? 3 })}
             />,
           )}
-          {field('tagName', translate('website-section-tag'), text('tagName', 50))}
+          {field(
+            'tagNames',
+            translate('website-section-tags'),
+            <Select
+              id={fieldId('tagNames')}
+              mode={'tags'}
+              maxCount={MAX_ARTICLE_TAGS}
+              open={false}
+              suffixIcon={null}
+              tokenSeparators={[',', '，']}
+              style={{ width: '100%' }}
+              value={
+                Array.isArray(section.tagNames)
+                  ? (section.tagNames as string[])
+                  : section.tagName
+                    ? [`${section.tagName}`]
+                    : []
+              }
+              onChange={(tags: string[]) => {
+                // The old single tag goes into the list (SMN-112).
+                const rest = { ...section }
+                delete rest.tagName
+                delete rest.tagNames
+                const tagNames = tags.map((tag) => tag.trim().slice(0, 50)).filter((tag) => tag !== '')
+                onChange(tagNames.length > 0 ? { ...rest, tagNames } : rest)
+              }}
+            />,
+          )}
+          {field(
+            'from',
+            translate('website-articles-from'),
+            <Input
+              type={'date'}
+              id={fieldId('from')}
+              value={`${section.from ?? ''}`}
+              onChange={(e) => set('from', e.target.value)}
+            />,
+          )}
+          {field(
+            'to',
+            translate('website-articles-to'),
+            <Input
+              type={'date'}
+              id={fieldId('to')}
+              value={`${section.to ?? ''}`}
+              onChange={(e) => set('to', e.target.value)}
+            />,
+          )}
+          <div>
+            <div id={fieldId('sort')}>{translate('website-articles-sort')}</div>
+            <Radio.Group
+              aria-labelledby={fieldId('sort')}
+              // Its own name: without one, antd names radio groups by a shared id in tests, where the layout's would
+              // then unselect.
+              name={fieldId('sort')}
+              value={section.sort === 'oldest' ? 'oldest' : 'newest'}
+              // Newest first is the default, left out.
+              onChange={(e) => set('sort', e.target.value === 'newest' ? undefined : e.target.value)}
+            >
+              <Radio value={'newest'}>{translate('website-articles-sort-newest')}</Radio>
+              <Radio value={'oldest'}>{translate('website-articles-sort-oldest')}</Radio>
+            </Radio.Group>
+          </div>
           <div>
             <div id={fieldId('layout')}>{translate('website-articles-layout')}</div>
             <Radio.Group
