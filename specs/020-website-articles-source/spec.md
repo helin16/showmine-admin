@@ -61,7 +61,7 @@ An admin of 巴村教育中心 who is also a member of NGM sets the "Latest News
 - **Old blocks** (no source, one `tagName`): unchanged; they read as source = own company, tags = [tagName], newest
   first.
 - **The editor leaves company B** after saving: the block keeps working. Membership is checked when saving, not when
-  showing, as with images. A later save of the page keeps the block as long as its source is unchanged.
+  showing, as with images. Later saves keep the block, as the website already uses that source.
 - **The admin canvas** shows where the block goes and a short summary ("6 articles from NGM, tag news"), not the
   articles themselves, as today.
 - **From after to**: refused on save.
@@ -76,7 +76,8 @@ An admin of 巴村教育中心 who is also a member of NGM sets the "Latest News
 - **FR-002** `count`: 1 to 24.
 - **FR-003** On saving a page, the API accepts a `companyId` that is the website's own company, or a company where the
   saving user is an active, approved member, or any active company when the user is ShowMine staff. Any other id
-  gives 400. A block whose `companyId` is the same as in the saved page is accepted without the check.
+  gives 400. A source the website already uses (on any of its pages or in its shared blocks) is accepted without the
+  check: another editor of the same website chose it.
 - **FR-004** The Reader lists the source company's active articles published before now and in the date range, with
   any of the tags, in the chosen order, up to the count. A failure leaves the block empty (as today).
 - **FR-005** When the given tags all do not exist, the list is empty. This is fixed in the API's tag filter for every
