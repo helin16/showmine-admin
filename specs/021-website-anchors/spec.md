@@ -39,7 +39,8 @@ An admin gives the home page's "about" block the anchor `about`, adds a menu lin
    menu folds away after the click, as for other links.
 3. Given an anchor that is not a lowercase name (`a` to `z`, `0` to `9`, `-`, 1 to 40 characters, starting with a
    letter), then saving is refused (400), and the admin shows the problem by the field.
-4. Given two blocks on the same page (shared blocks included) with the same anchor, then saving is refused.
+4. Given two blocks on the same page with the same anchor, then saving is refused; a page block and a shared block
+   shown on it with the same anchor are refused at publish.
 
 ### Edge Cases
 
@@ -55,8 +56,9 @@ An admin gives the home page's "about" block the anchor `about`, adds a menu lin
 - **FR-001** A block's style takes an optional `anchor`: 1 to 40 characters, `^[a-z][a-z0-9-]*$`. Desktop style only.
 - **FR-002** Links (the `link` field kind: menu links, footer buttons and images, block buttons, tiles, cards, plans)
   also take `#<anchor>` with the same pattern.
-- **FR-003** On save, anchors are unique within a page, counting the layout's shared blocks shown on it. A duplicate
-  gives 400 with the path of the second block.
+- **FR-003** Anchors are unique within a page. Saving a page refuses a duplicate among its blocks (rows included);
+  saving the layout refuses one among its shared blocks. A page's anchor that a shared block shown on that page also
+  has is refused at publish, naming the shared block. Each gives 400 with the path of the second block.
 - **FR-004** The Reader gives a block with a valid anchor `id="<anchor>"` on its outermost element, and turns a
   `#<anchor>` link into `href="#<anchor>"`.
 - **FR-005** The admin: an "Anchor 锚点" field under the block's class names, with a short hint ("for links such as
