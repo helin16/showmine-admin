@@ -56,6 +56,7 @@ describe('Style part per device', () => {
     fireEvent.change(padding, { target: { value: '8' } })
     expect(last(onChange).style).toStrictEqual({ padding: 40, tablet: { padding: 8 } })
     expect(screen.queryByLabelText('Class names')).toBeNull()
+    expect(screen.queryByLabelText('Anchor')).toBeNull()
   })
 
   test('a device may lift the maximum width with 0, and show or hide the block', () => {

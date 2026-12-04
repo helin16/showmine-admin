@@ -4,6 +4,7 @@ import Button from '../Form/Button'
 import Space from '../Form/Space'
 import translate from '../../i18n/translate'
 import {
+  ANCHOR_MAX,
   BLOCK_STYLE_RANGES,
   CLASS_NAME_MAX,
   DEVICE_STYLE_RANGES,
@@ -236,6 +237,27 @@ const StyleFields = ({ section, onChange, errors = {} }: iStyleFields) => {
                 <small>{translate('website-style-class-help')}</small>
               </div>
               {problem('className')}
+            </div>
+          )}
+          {/* SMN-113: the block's id on the page, so a link such as #about scrolls to it. */}
+          {isDevice ? null : (
+            <div>
+              <label htmlFor={id('anchor')}>{translate('website-style-anchor')}</label>{' '}
+              <input
+                id={id('anchor')}
+                type={'text'}
+                maxLength={ANCHOR_MAX}
+                placeholder={'about'}
+                value={typeof style.anchor === 'string' ? style.anchor : ''}
+                onChange={(e) => setKey('anchor', e.target.value === '' ? undefined : e.target.value)}
+                onBlur={() => typeof style.anchor === 'string' && setKey('anchor', style.anchor.trim() || undefined)}
+                aria-invalid={errors['style.anchor'] ? true : undefined}
+                aria-describedby={id('anchor-help')}
+              />
+              <div id={id('anchor-help')}>
+                <small>{translate('website-style-anchor-help')}</small>
+              </div>
+              {problem('anchor')}
             </div>
           )}
         </Space>

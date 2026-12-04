@@ -599,7 +599,7 @@ describe('images', () => {
         'plans[1].name': 'Required.',
         'plans[1].price': 'Required.',
         'plans[1].features': 'At most 10 lines.',
-        'plans[1].buttonUrl': 'Use a web, email or phone link, or /page-name.',
+        'plans[1].buttonUrl': 'Use a web, email or phone link, /page-name, or #anchor.',
       })
     })
   })
@@ -771,7 +771,7 @@ describe('images', () => {
       expect(checkSection({ id: 's', type: 'cards', items: [] })).toStrictEqual({ items: 'Add at least one card.' })
       expect(checkSection({ id: 's', type: 'cards' })).toStrictEqual({ items: 'Add at least one card.' })
       expect(checkSection({ id: 's', type: 'cards', items: [{ link: '/a' }, { link: 'nope' }, {}] })).toStrictEqual({
-        'items[1].link': 'Use a web, email or phone link, or /page-name.',
+        'items[1].link': 'Use a web, email or phone link, /page-name, or #anchor.',
       })
       expect(
         getImageIds([
@@ -801,13 +801,19 @@ describe('checks before saving', () => {
     ['about', false],
     ['/About', false],
     ['//evil.test', false],
+    // SMN-113: a block on the page.
+    ['#about', true],
+    ['#contact-us', true],
+    ['#About', false],
+    ['#', false],
+    ['/about#team', false],
   ])('%s is a link: %s', (link, expected) => {
     expect(isLink(link)).toBe(expected)
   })
 
   test('a bad button link or a map link that is not https is named', () => {
     expect(checkSection({ id: 's', type: 'hero', buttonUrl: 'javascript:x' })).toStrictEqual({
-      buttonUrl: 'Use a web, email or phone link, or /page-name.',
+      buttonUrl: 'Use a web, email or phone link, /page-name, or #anchor.',
     })
     expect(checkSection({ id: 's', type: 'contact', mapUrl: 'http://maps.test' })).toStrictEqual({
       mapUrl: 'Use a link starting with https://.',
@@ -820,7 +826,7 @@ describe('checks before saving', () => {
     expect(checkSection({ id: 's', type: 'hero', button2Text: 'Login' })).toStrictEqual({ button2Url: both })
     expect(checkSection({ id: 's', type: 'hero', button2Url: '/login' })).toStrictEqual({ button2Text: both })
     expect(checkSection({ id: 's', type: 'hero', button2Text: 'x', button2Url: 'javascript:x' })).toStrictEqual({
-      button2Url: 'Use a web, email or phone link, or /page-name.',
+      button2Url: 'Use a web, email or phone link, /page-name, or #anchor.',
     })
     expect(checkSection({ id: 's', type: 'hero', button2Text: 'x', button2Url: '/login' })).toStrictEqual({})
     expect(checkSection({ id: 's', type: 'hero', buttonText: 'Go' })).toStrictEqual({})
@@ -831,7 +837,7 @@ describe('checks before saving', () => {
     expect(
       checkSection({ id: 's', type: 'split', imageAssetId: 'a1', buttonUrl: 'nope', button2Text: 'x' }),
     ).toStrictEqual({
-      buttonUrl: 'Use a web, email or phone link, or /page-name.',
+      buttonUrl: 'Use a web, email or phone link, /page-name, or #anchor.',
       button2Url: 'The second button needs both its text and its link.',
     })
     expect(checkSection({ id: 's', type: 'split', imageAssetId: 'a1' })).toStrictEqual({})

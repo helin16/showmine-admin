@@ -130,6 +130,9 @@ export const SITE_NAME_MAX = 80
 export const CUSTOM_CSS_MAX = 20000
 export const CLASS_NAME_MAX = 100
 export const CLASS_NAMES = /^[A-Za-z_-][A-Za-z0-9_-]*( [A-Za-z_-][A-Za-z0-9_-]*)*$/
+// SMN-113: a block's anchor (its id on the page), and links to it as #<anchor>.
+export const ANCHOR_MAX = 40
+export const ANCHOR = /^[a-z][a-z0-9-]{0,39}$/
 
 // The API's rule for a custom domain: a lower-case host name such as www.example.com; an international one in
 // punycode (xn--...). The API also refuses ShowMine's own domain.

@@ -234,7 +234,7 @@ describe('WebsiteLayoutPage', () => {
     expect(message.error).toHaveBeenCalledWith('Some fields need fixing before saving.')
     const link = screen.getByRole('group', { name: 'Link 1' })
     expect(within(link).getByText('Required.')).toBeInTheDocument()
-    expect(within(link).getByText('Use a web, email or phone link, or /page-name.')).toBeInTheDocument()
+    expect(within(link).getByText('Use a web, email or phone link, /page-name, or #anchor.')).toBeInTheDocument()
     expect(within(link).getByLabelText('Text')).toHaveAttribute('aria-invalid', 'true')
     // Problems go with the next edit, as they are kept by position.
     type(within(link).getByLabelText('Text'), 'Go')

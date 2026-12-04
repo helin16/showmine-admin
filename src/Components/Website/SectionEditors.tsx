@@ -21,6 +21,7 @@ import {
   STYLE_DEVICES,
   CLASS_NAME_MAX,
   CLASS_NAMES,
+  ANCHOR,
   IWebsiteSection,
   MAX_ROW_BLOCKS,
   ROW_OPTIONS,
@@ -136,9 +137,11 @@ const getProtocol = (value: string) => {
   }
 }
 
-// Web, email or phone links, or a page of the same site: the same rule as the API's.
+// Web, email or phone links, a page of the same site, or a block on the page (#anchor, SMN-113): the API's rule.
 export const isLink = (value: string) =>
-  /^\/[a-z0-9-]{1,40}$/.test(value) || ['http:', 'https:', 'mailto:', 'tel:'].includes(`${getProtocol(value)}`)
+  /^\/[a-z0-9-]{1,40}$/.test(value) ||
+  (value.startsWith('#') && ANCHOR.test(value.slice(1))) ||
+  ['http:', 'https:', 'mailto:', 'tel:'].includes(`${getProtocol(value)}`)
 
 // The text editor without image, video or embed buttons: their uploads would not be website images.
 const TEXT_TOOLBAR =
@@ -1417,6 +1420,11 @@ export function checkSection(section: IWebsiteSection): { [field: string]: strin
       !(typeof className === 'string' && className.length <= CLASS_NAME_MAX && CLASS_NAMES.test(className))
     ) {
       errors['style.className'] = translate('website-style-class-bad')
+    }
+    // SMN-113: an anchor as the API takes it. One per page is checked by the API, which sees the shared blocks too.
+    const { anchor } = style
+    if (anchor !== undefined && !(typeof anchor === 'string' && ANCHOR.test(anchor))) {
+      errors['style.anchor'] = translate('website-style-anchor-bad')
     }
   }
   if (section.type === 'tile' && typeof section.link === 'string' && !isLink(section.link)) {

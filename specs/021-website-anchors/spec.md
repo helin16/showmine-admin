@@ -1,6 +1,6 @@
 # Feature Specification: Links that scroll to a block on the same page (anchors)
 
-**Feature Branch**: `SMN-113-anchors` | **Created**: 2026-12-04 | **Status**: Draft, waiting for Lin's approval
+**Feature Branch**: `SMN-113-anchors` | **Created**: 2026-12-04 | **Status**: Approved by Lin 2026-12-04
 **Jira**: SMN-113 | **Plan**: `workspace/SPEC-025/plan.md` | **Builds on**: `specs/011-website-block-style` (SMN-97, SMN-99
 class names), `specs/004-website-visual-editor` (layout header links)
 

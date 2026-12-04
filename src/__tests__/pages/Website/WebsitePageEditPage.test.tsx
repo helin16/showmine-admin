@@ -399,7 +399,7 @@ describe('WebsitePageEditPage', () => {
     fireEvent.click(saveBtn())
 
     expect(WebsiteService.updatePage).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toHaveTextContent('Use a web, email or phone link, or /page-name.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Use a web, email or phone link, /page-name, or #anchor.')
   })
 
   test('field problems from the API appear on their fields', async () => {

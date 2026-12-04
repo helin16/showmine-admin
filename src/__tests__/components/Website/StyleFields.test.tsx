@@ -202,3 +202,33 @@ describe('class names (SMN-99)', () => {
     })
   })
 })
+
+describe('anchor (SMN-113)', () => {
+  test('is typed, trimmed on leaving the field, and removed when emptied', () => {
+    const onChange = renderEditor({ type: 'text', html: '', style: { anchor: ' about ', padding: 4 } })
+    const input = screen.getByLabelText('Anchor')
+    expect(input).toHaveAttribute('maxLength', '40')
+    fireEvent.blur(input)
+    expect(last(onChange).style).toStrictEqual({ anchor: 'about', padding: 4 })
+    fireEvent.change(input, { target: { value: 'classes' } })
+    expect(last(onChange).style).toStrictEqual({ anchor: 'classes', padding: 4 })
+    fireEvent.change(input, { target: { value: '' } })
+    expect(last(onChange).style).toStrictEqual({ padding: 4 })
+  })
+
+  test('a problem shows at the field', () => {
+    renderEditor({ type: 'text', html: '', style: { anchor: 'about' } }, { errors: { 'style.anchor': 'Taken' } })
+    expect(screen.getByLabelText('Anchor')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('Taken')
+  })
+
+  test.each([['about'], ['a'], ['c-1'], ['a'.repeat(40)]])('checkSection takes %p', (anchor) => {
+    expect(checkSection({ id: 's', type: 'space', style: { anchor } } as never)).toStrictEqual({})
+  })
+
+  test.each([['About'], ['1st'], ['-a'], ['a b'], [''], ['a'.repeat(41)], [7]])('checkSection refuses %p', (anchor) => {
+    expect(checkSection({ id: 's', type: 'space', style: { anchor } } as never)).toStrictEqual({
+      'style.anchor': 'Use lowercase letters, digits and - only, starting with a letter, at most 40.',
+    })
+  })
+})
