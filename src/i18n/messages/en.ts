@@ -601,7 +601,8 @@ const LanguageEN = {
     'website-style-anchor': 'Anchor',
     'website-style-anchor-help':
       'For links that scroll to this block, such as #about: lowercase letters, digits and -.',
-    'website-style-anchor-bad': 'Use lowercase letters, digits and - only, starting with a letter, at most 40.',
+    'website-style-anchor-bad':
+      'Use lowercase letters, digits and - only, starting with a letter (not site-), at most 40.',
     'website-style-class-bad':
       'Use letters, digits, - and _ only, not starting with a digit, separated by single spaces.',
     'website-row-content-width': 'Content width',

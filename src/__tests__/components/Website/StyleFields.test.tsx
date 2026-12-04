@@ -222,13 +222,16 @@ describe('anchor (SMN-113)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Taken')
   })
 
-  test.each([['about'], ['a'], ['c-1'], ['a'.repeat(40)]])('checkSection takes %p', (anchor) => {
+  test.each([['about'], ['a'], ['c-1'], ['a'.repeat(40)], ['site'], ['sites-a']])('checkSection takes %p', (anchor) => {
     expect(checkSection({ id: 's', type: 'space', style: { anchor } } as never)).toStrictEqual({})
   })
 
-  test.each([['About'], ['1st'], ['-a'], ['a b'], [''], ['a'.repeat(41)], [7]])('checkSection refuses %p', (anchor) => {
-    expect(checkSection({ id: 's', type: 'space', style: { anchor } } as never)).toStrictEqual({
-      'style.anchor': 'Use lowercase letters, digits and - only, starting with a letter, at most 40.',
-    })
-  })
+  test.each([['About'], ['1st'], ['-a'], ['a b'], [''], ['a'.repeat(41)], [7], ['site-menu']])(
+    'checkSection refuses %p',
+    (anchor) => {
+      expect(checkSection({ id: 's', type: 'space', style: { anchor } } as never)).toStrictEqual({
+        'style.anchor': 'Use lowercase letters, digits and - only, starting with a letter (not site-), at most 40.',
+      })
+    },
+  )
 })

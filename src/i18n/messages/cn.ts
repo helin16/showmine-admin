@@ -592,7 +592,7 @@ const LanguageCN = {
     'website-style-class-help': '供"布局 > 主题"里的自定义 CSS 使用：字母、数字、- 和 _，多个用空格隔开。',
     'website-style-anchor': '锚点',
     'website-style-anchor-help': '让链接滚动到这一块，例如 #about：小写字母、数字和 -。',
-    'website-style-anchor-bad': '只能用小写字母、数字和 -，以字母开头，最多 40 个字符。',
+    'website-style-anchor-bad': '只能用小写字母、数字和 -，以字母开头（不能以 site- 开头），最多 40 个字符。',
     'website-style-class-bad': '只能用字母、数字、- 和 _，不能以数字开头，多个类名用一个空格隔开。',
     'website-row-content-width': '内容宽度',
     'website-row-background': '背景颜色',

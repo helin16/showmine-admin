@@ -807,6 +807,7 @@ describe('checks before saving', () => {
     ['#About', false],
     ['#', false],
     ['/about#team', false],
+    ['#site-menu', false],
   ])('%s is a link: %s', (link, expected) => {
     expect(isLink(link)).toBe(expected)
   })

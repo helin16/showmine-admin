@@ -53,7 +53,8 @@ An admin gives the home page's "about" block the anchor `about`, adds a menu lin
 
 ## Requirements
 
-- **FR-001** A block's style takes an optional `anchor`: 1 to 40 characters, `^[a-z][a-z0-9-]*$`. Desktop style only.
+- **FR-001** A block's style takes an optional `anchor`: 1 to 40 characters, `^[a-z][a-z0-9-]*$`, not starting with
+  `site-` (the Reader's own ids, such as `site-menu`). Desktop style only.
 - **FR-002** Links (the `link` field kind: menu links, footer buttons and images, block buttons, tiles, cards, plans)
   also take `#<anchor>` with the same pattern.
 - **FR-003** Anchors are unique within a page. Saving a page refuses a duplicate among its blocks (rows included);
